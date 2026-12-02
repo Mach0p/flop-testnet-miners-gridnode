@@ -10,7 +10,7 @@
       "id": "m1",
       "miner": "5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM",
       "endpoint": "https://m1.gridnode-ops.net",
-      "endpointAd": "https://m1.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "endpointInfo": "https://m1.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "contextTokens": 40960
@@ -19,7 +19,7 @@
       "id": "m2",
       "miner": "5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG",
       "endpoint": "https://m2.gridnode-ops.net",
-      "endpointAd": "https://m2.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "endpointInfo": "https://m2.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
       "model": "qwen/qwen3-1.7b",
       "modelHash": "0x263622e42364eb7f21c7442027822c67cb37bb424232eff0803a0e9394e7d087",
       "contextTokens": 40960
@@ -28,7 +28,7 @@
       "id": "m3",
       "miner": "5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7",
       "endpoint": "https://m3.gridnode-ops.net",
-      "endpointAd": "https://m3.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "endpointInfo": "https://m3.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "contextTokens": 40960
@@ -37,7 +37,7 @@
       "id": "m5",
       "miner": "5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP",
       "endpoint": "https://m5.gridnode-ops.net",
-      "endpointAd": "https://m5.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "endpointInfo": "https://m5.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "contextTokens": 40960
@@ -46,7 +46,7 @@
       "id": "m6",
       "miner": "5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9",
       "endpoint": "https://m6.gridnode-ops.net",
-      "endpointAd": "https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "endpointInfo": "https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "contextTokens": 40960

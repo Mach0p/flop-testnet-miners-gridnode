@@ -1,6 +1,6 @@
 # FLOP Testnet miners operated by gridnode-ops
 
-GPU miners on the FLOP Testnet serving `qwen/qwen3-4b` and `qwen/qwen3-1.7b` (40,960-token context). Every miner publishes signed standing offers and answers a public `/session/info-proof` challenge with a signed readiness proof.
+GPU miners on the FLOP Testnet serving `qwen/qwen3-4b` and `qwen/qwen3-1.7b` (40,960-token context). Every miner publishes signed standing offers, a miner-signed `flop-miner-endpoint-v1` endpoint ad at `/.well-known/flop-miner-endpoint.json`, and answers `/session/info-proof` with a signed readiness proof.
 
 - **Live directory:** <https://gridnode-ops.net/api/miners>
 - **Picker (one ready miner for your budget):** `https://gridnode-ops.net/api/pick?flop=9.5` (optional `&model=qwen/qwen3-4b`)
@@ -56,13 +56,13 @@ Notes:
 
 Models can change. The live directory is authoritative; this table is a snapshot from 2026-12-02T23:00:00Z.
 
-| ID | Model | Miner SS58 | HTTPS endpoint | Endpoint info |
+| ID | Model | Miner SS58 | HTTPS endpoint | Signed ad |
 | :--- | :--- | :--- | :--- | :--- |
-| `m1` | `qwen/qwen3-4b` | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `https://m1.gridnode-ops.net` | [endpoint info](https://m1.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m2` | `qwen/qwen3-1.7b` | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `https://m2.gridnode-ops.net` | [endpoint info](https://m2.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m3` | `qwen/qwen3-4b` | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `https://m3.gridnode-ops.net` | [endpoint info](https://m3.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m5` | `qwen/qwen3-4b` | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `https://m5.gridnode-ops.net` | [endpoint info](https://m5.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m6` | `qwen/qwen3-4b` | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `https://m6.gridnode-ops.net` | [endpoint info](https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
+| `m1` | `qwen/qwen3-4b` | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `https://m1.gridnode-ops.net` | [endpoint ad](https://m1.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
+| `m2` | `qwen/qwen3-1.7b` | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `https://m2.gridnode-ops.net` | [endpoint ad](https://m2.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
+| `m3` | `qwen/qwen3-4b` | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `https://m3.gridnode-ops.net` | [endpoint ad](https://m3.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
+| `m5` | `qwen/qwen3-4b` | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `https://m5.gridnode-ops.net` | [endpoint ad](https://m5.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
+| `m6` | `qwen/qwen3-4b` | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `https://m6.gridnode-ops.net` | [endpoint ad](https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
 
 ## Check a miner before paying
 
@@ -86,4 +86,4 @@ curl -fsS -X POST https://m6.gridnode-ops.net/session/info-proof -H 'content-typ
 | `GET /api/miners` | Every miner with `ready`, `model`, `modelHash`, `minEscrowFlop`, `maxTurns`, `maxDurationSeconds` |
 | `GET /api/pick?flop=<budget>&model=<slug>` | One ready miner that accepts the budget, plus a CLI command |
 | `GET /api/session-offers?miner=<ss58>&model=<hash or slug>&limit=<n>` | Signed standing offers in the format the FLOP CLI and SDK read |
-| `GET https://<id>.gridnode-ops.net/.well-known/flop-miner-endpoint.json` | That miner's endpoint, model and readiness (unsigned summary; verify with the two checks above) |
+| `GET https://<id>.gridnode-ops.net/.well-known/flop-miner-endpoint.json` | Miner-signed `flop-miner-endpoint-v1` endpoint ad (sr25519 signature over genesis, account, enclave key, URL, model identity hash, and timestamp) |

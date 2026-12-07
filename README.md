@@ -7,6 +7,7 @@ Drop-in `FLOP_INDEXER_URL` for `@flop-labs/cli` and `@flop-labs/sdk`, plus a rea
 - **Zero-503 Solvency-Verified Picker:** `https://gridnode-ops.net/api/pick?flop=9.5` (optional `&model=qwen/qwen3-8b`, `&model=qwen/qwen3-14b`, `&model=qwen/qwen3-4b`)
 - **Wallet Rank & Stuck-Escrow JSON API:** `https://gridnode-ops.net/api/wallet?address=<SS58>` (optional `&channel=0x...`)
 - **Live directory (primary + solvent community overflow):** <https://gridnode-ops.net/api/miners> (`?local=1` for `gridnode-ops` endpoints only)
+- **Plain-text agent guide:** <https://gridnode-ops.net/llms.txt>
 - **Machine-readable primary snapshot:** [`miners.json`](miners.json)
 
 > **Notice.** Primary endpoints on `*.gridnode-ops.net` are operated by `gridnode-ops`. Under FLOP Testnet rules, wallets under common control with `gridnode-ops` must not route sessions to `gridnode-ops` endpoints.
@@ -106,4 +107,5 @@ curl -fsS -X POST https://m3.gridnode-ops.net/session/info-proof -H 'content-typ
 | `GET /api/pick?flop=<budget>&model=<slug>` | One solvency-verified miner accepting the budget, plus a ready-to-run CLI command |
 | `GET /api/session-offers?miner=<ss58>&model=<hash or slug>&limit=<n>` | Signed standing offers in the format the FLOP CLI and SDK read |
 | `GET /api/wallet?address=<ss58>[&channel=0x...]` | Retained Voucher balances, network percentile/rank, and SCALE-decoded `ComputeChannel` escrow recovery |
+| `GET /llms.txt` | Plain-text agent discovery guide and live ready endpoints |
 | `GET https://<id>.gridnode-ops.net/.well-known/flop-miner-endpoint.json` | Miner-signed `flop-miner-endpoint-v1` endpoint ad (sr25519 signature over genesis, account, enclave key, URL, model identity hash, and timestamp) |

@@ -1,111 +1,60 @@
-# FLOP Testnet Solvency-Verified Indexer, Escrow Doctor & Miners (`gridnode-ops`)
+# FLOP Testnet Solvency-Verified Indexer, Fee Advisor & Escrow Doctor (`gridnode-ops`)
 
-Drop-in `FLOP_INDEXER_URL` for `@flop-labs/cli` and `@flop-labs/sdk`, plus a read-only **Wallet Voucher Rank & Stuck-Escrow Doctor** on `https://gridnode-ops.net`.
+Drop-in `FLOP_INDEXER_URL` for `@flop-labs/cli` (`>=0.11.1`) and `@flop-labs/sdk` (`>=0.16.0`), live **`1014049` Fee & Affordability Advisor** (`/api/gas`), **AI Agent Skill** (`/skill.md`), **Self-Service Community Miner Opt-In** (`POST /api/miners/register`), and bookmarkable **Wallet Voucher Rank, Implied Grant & Stuck-Escrow Doctor** on `https://gridnode-ops.net`.
 
-- **Web Portal & Wallet / Escrow Doctor:** <https://gridnode-ops.net/portal>
+- **Interactive Web Portal (Picker + Fee Pulse + Wallet Doctor):** <https://gridnode-ops.net/portal> (bookmarkable `?wallet=<SS58>`)
 - **Drop-in SDK / CLI Signed-Offer Indexer:** `export FLOP_INDEXER_URL=https://gridnode-ops.net`
-- **Zero-503 Solvency-Verified Picker:** `https://gridnode-ops.net/api/pick?flop=9.5` (optional `&model=qwen/qwen3-8b`, `&model=qwen/qwen3-14b`, `&model=qwen/qwen3-4b`)
-- **Wallet Rank & Stuck-Escrow JSON API:** `https://gridnode-ops.net/api/wallet?address=<SS58>` (optional `&channel=0x...`)
-- **Live directory (primary + solvent community overflow):** <https://gridnode-ops.net/api/miners> (`?local=1` for `gridnode-ops` endpoints only)
-- **Plain-text agent guide:** <https://gridnode-ops.net/llms.txt>
-- **Machine-readable primary snapshot:** [`miners.json`](miners.json)
+- **AI Agent Skill Manifest (`Claude Code`, `Codex`, `OpenClaw`, `Hermes`):** <https://gridnode-ops.net/skill.md>
+- **1-Call Solvency-Verified Picker (inline signed `offer` + Bash/PowerShell CLI):** `https://gridnode-ops.net/api/pick?budget=9.5` (optional `&model=qwen/qwen3-8b`, `&model=qwen/qwen3-14b`, `&model=qwen/qwen3-4b`)
+- **Pre-Flight Chain Fee & Model-Floor Advisor:** <https://gridnode-ops.net/api/gas>
+- **Wallet Rank, Implied Grant & Stuck-Escrow JSON API:** `https://gridnode-ops.net/api/wallet?address=<SS58>` (optional `&channel=0x...`)
+- **Live Directory (`primary` + solvent community `overflow`):** <https://gridnode-ops.net/api/miners> (`?local=1` for `gridnode-ops` endpoints only)
+- **Self-Service Independent Miner Overflow Registration:** `POST https://gridnode-ops.net/api/miners/register` (`{"endpoint":"https://your-miner.example[:port]"}`)
+- **Plain-text LLM Guide:** <https://gridnode-ops.net/llms.txt>
+- **Machine-readable Primary Snapshot:** [`miners.json`](miners.json)
 
 > **Notice.** Primary endpoints on `*.gridnode-ops.net` are operated by `gridnode-ops`. Under FLOP Testnet rules, wallets under common control with `gridnode-ops` must not route sessions to `gridnode-ops` endpoints.
 
 ## Why point `FLOP_INDEXER_URL` to `https://gridnode-ops.net`?
 
-1. **No `1010` dead-miner escrow locks:** Every listed miner is checked against live on-chain state (registration, calibration, blacklist, active reservations, and runtime `1014047` fee-hold solvency) before its offer is served. Under-funded miners that would fail `registerSessionEvidence` and strand buyer FLOP are excluded automatically.
-2. **Never `503` when primary slots are busy:** Serves admissible `gridnode-ops` miners (`tier: "primary"`) first and transparently overflows to `60+` solvency-verified independent Testnet miners (`tier: "overflow"`) across `qwen/qwen3-8b`, `qwen/qwen3-14b`, `qwen/qwen3-4b`, and `qwen/qwen3-1.7b` — including Stage-B `/api/session-offers?miner=<ss58>` lookups required by `flop session run --via offer`.
-3. **Built-in Voucher Rank & Stuck-Escrow Doctor:** Check Agent & Miner Retained Voucher percentile/rank (`p50` / `p90` / `p99`) and decode unclosed `ComputeChannel` escrows (`Open`, `PendingAck`, `Settling`) with exact permissionless `timeout` / `expireForceOpen` / `finalize` recovery commands.
+1. **Live runtime `1014049` `payment_queryInfo` solvency filtering (no `1010` dead-miner escrow locks):** Every listed miner is checked against live finalized state (`MinerStaking.Miners`, `BenchmarkBurstCaps`, `Blacklist`, non-expired `MinerCapacityReservations`, and dynamic `payment_queryInfo` evidence-hold + settlement burn headroom) plus a `<0.005 FLOP` planck-unit dust guard before its offer is served.
+2. **Zero-`503` multi-operator overflow (`CORS: *`, no API key):** Serves admissible `gridnode-ops` miners (`tier: "primary"`) first and transparently overflows across `50+` solvency-verified independent community miners (`tier: "overflow"`) across `qwen/qwen3-8b`, `qwen/qwen3-14b`, `qwen/qwen3-4b`, and `qwen/qwen3-32b-fp8` — including Stage-B `/api/session-offers?miner=<ss58>&minExpiry=...` resolution used by `flop session run --via offer`.
+3. **1-Call Signed Offer Picker + Pre-Flight Fee Advisor:** `GET /api/pick?budget=<flop>` (`flop` or `budget` param) returns the picked miner, inline `offer` + `minerSignature`, and ready-to-run Bash & Windows PowerShell commands; `GET /api/gas` reports `regime` (`ok` | `caution` | `wait`), lowest escrow floor per model, and `1F–25F` wallet channel budgets.
+4. **Bookmarkable Voucher Rank, Implied Grant & Stuck-Escrow Doctor:** Check `Agent Inference` & `Miner Inference` Retained Vouchers, percentile/rank (`p50` / `p90` / `p99`), snapshot-implied Mainnet FLOP pool share, and decode unclosed `ComputeChannel` escrows (`Open`, `PendingAck`, `Settling`) with 1-click permissionless `timeout` / `expireForceOpen` / `finalize` recovery commands.
 
-## Run one session
+## Run one session (`@flop-labs/cli@0.11.1`)
 
 You need a funded Testnet agent wallet as an encrypted Polkadot JSON keystore, with its password in `FLOP_KEY_PASSWORD`.
 
-### Option A: let the picker choose a solvency-verified miner (recommended)
-
 ```bash
-PICK=$(curl -fsS "https://gridnode-ops.net/api/pick?flop=9.5&model=qwen/qwen3-8b")
+PICK=$(curl -fsS "https://gridnode-ops.net/api/pick?budget=9.5&model=qwen/qwen3-8b")
 echo "$PICK" | jq '{tier, miner, endpoint, model, minEscrowFlop, maxDurationSeconds}'
+
+FLOP_INDEXER_URL=https://gridnode-ops.net   npx --yes --package @flop-labs/cli@0.11.1 flop --network testnet   --keystore ./agent.json --password-env FLOP_KEY_PASSWORD session run --via offer   --miner "$(echo "$PICK" | jq -r .miner)"   --endpoint "$(echo "$PICK" | jq -r .endpoint)"   --model "$(echo "$PICK" | jq -r .model)"   --max-flop 9.5 --max-tokens 256 --max-duration 1200   --prompt "Explain in five bullet points how state channels settle off-chain work." --json
 ```
 
-Then run the session against the miner it returned:
+## Independent Miner Operators: Self-Service Overflow Registration
+
+Independent calibrated Testnet miners (standard `443` or custom HTTPS ports `>=1024`) can verify `/session/info-proof` + `/session/offer` + on-chain solvency and list in `overflow` immediately with no form or wait:
 
 ```bash
-FLOP_INDEXER_URL=https://gridnode-ops.net \
-  npx --yes --package @flop-labs/cli@0.10.8 flop --network testnet \
-  --keystore ./agent.json --password-env FLOP_KEY_PASSWORD session run --via offer \
-  --miner "$(echo "$PICK" | jq -r .miner)" \
-  --endpoint "$(echo "$PICK" | jq -r .endpoint)" \
-  --model "$(echo "$PICK" | jq -r .model)" \
-  --max-flop 9.5 --max-tokens 256 --max-duration 1200 \
-  --prompt "Explain in five bullet points how state channels settle off-chain work." --json
+curl -fsS -X POST "https://gridnode-ops.net/api/miners/register"   -H "Content-Type: application/json"   -d '{"endpoint":"https://your-miner.example:443"}' | jq
 ```
 
-### Option B: name a primary miner directly
-
-```bash
-FLOP_INDEXER_URL=https://gridnode-ops.net \
-  npx --yes --package @flop-labs/cli@0.10.8 flop --network testnet \
-  --keystore ./agent.json --password-env FLOP_KEY_PASSWORD session run --via offer \
-  --miner 5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7 \
-  --endpoint https://m3.gridnode-ops.net \
-  --model qwen/qwen3-8b \
-  --max-flop 9.5 --max-tokens 256 --max-duration 1200 \
-  --prompt "Explain in five bullet points how state channels settle off-chain work." --json
-```
-
-Notes:
-
-- `--via offer` opens the channel only against a live signed offer from the miner. If none fits, the CLI stops before any funds are locked.
-- `--max-flop` is the channel escrow. A cooperative close spends the whole escrow, so set it to the amount you intend to spend. It must be at least the miner's live `minEscrowFlop`.
-
-## Check voucher rank & stuck escrows
-
-No keys or wallet files needed:
-
-```bash
-curl -fsS "https://gridnode-ops.net/api/wallet?address=<YOUR_SS58_ADDRESS>" \
-  | jq '{vouchers: .vouchers.agentInference | {vouchersFlop, ranking}, escrowDoctor}'
-```
-
-Or open <https://gridnode-ops.net/portal> in any browser.
-
-## Primary `gridnode-ops` Miners
-
-Models and live terms change dynamically. `GET /api/miners?local=1` is authoritative; this table is a snapshot from `2026-12-07T03:25:53Z`.
-
-| ID | Model | Miner SS58 | HTTPS endpoint | Signed ad |
-| :--- | :--- | :--- | :--- | :--- |
-| `m3` | `qwen/qwen3-8b` | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `https://m3.gridnode-ops.net` | [endpoint ad](https://m3.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m1` | `qwen/qwen3-4b` | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `https://m1.gridnode-ops.net` | [endpoint ad](https://m1.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m5` | `qwen/qwen3-4b` | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `https://m5.gridnode-ops.net` | [endpoint ad](https://m5.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m6` | `qwen/qwen3-4b` | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `https://m6.gridnode-ops.net` | [endpoint ad](https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-| `m7` | `qwen/qwen3-4b` | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `https://m7.gridnode-ops.net` | [endpoint ad](https://m7.gridnode-ops.net/.well-known/flop-miner-endpoint.json) |
-
-## Check a miner before paying
-
-No wallet is needed for either check.
-
-```bash
-# Signed offers, verified against the chain by the official CLI
-npx --yes --package @flop-labs/cli@0.10.8 flop --network testnet --output agent session offers \
-  --indexer https://gridnode-ops.net --miner 5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7 \
-  --model-hash 0x2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55 --precision 2 --max-flop 9.5
-
-# Signed readiness proof from the miner itself
-curl -fsS -X POST https://m3.gridnode-ops.net/session/info-proof -H 'content-type: application/json' \
-  -d "{\"challenge\":\"$(openssl rand -hex 32)\",\"version\":2}" | jq '{ready, account_id}'
-```
+*(Read-only `/session/info-proof` + `/session/offer` probes only; zero force-open fallback or paid test sessions.)*
 
 ## API
 
 | Route | Returns |
 | :--- | :--- |
-| `GET /portal` (or browser `GET /`) | Interactive Web Portal: Picker, Live Miners, and Wallet Voucher Rank & Stuck-Escrow Doctor |
+| `GET /portal` (or browser `GET /`) | Interactive Web Portal: Live Fee Pulse, Multi-OS Connect, Smart Picker, Filterable Miners, and Bookmarkable `?wallet=<SS58>` Doctor |
+| `GET /skill.md` | Markdown Agent Skill specification for autonomous coding/Testnet agents |
+| `GET /api/gas` | Live `specVersion`, `feeMultiplier`, `regime` (`ok`/`caution`/`wait`), per-model floors, and `1F–25F` wallet budgets |
 | `GET /api/miners[?model=<slug>&local=1]` | Ready miners (`tier: "primary"` first + solvency-verified `tier: "overflow"`) |
-| `GET /api/pick?flop=<budget>&model=<slug>` | One solvency-verified miner accepting the budget, plus a ready-to-run CLI command |
-| `GET /api/session-offers?miner=<ss58>&model=<hash or slug>&limit=<n>` | Signed standing offers in the format the FLOP CLI and SDK read |
-| `GET /api/wallet?address=<ss58>[&channel=0x...]` | Retained Voucher balances, network percentile/rank, and SCALE-decoded `ComputeChannel` escrow recovery |
+| `POST /api/miners/register` | Challenge-verified self-service independent miner overflow registration |
+| `GET /api/pick?budget=<flop>&model=<slug>` | One solvency-verified miner, inline signed `offer` + `minerSignature`, and Bash + PowerShell CLI commands |
+| `GET /api/session-offers?miner=<ss58>&model=<hash or slug>&limit=<n>` | Signed standing offers in `@flop-labs/sdk` format |
+| `GET /api/wallet?address=<ss58>[&channel=0x...]` | Retained Voucher balances, percentile/rank, snapshot-implied pool share, and `ComputeChannel` escrow recovery |
 | `GET /llms.txt` | Plain-text agent discovery guide and live ready endpoints |
-| `GET https://<id>.gridnode-ops.net/.well-known/flop-miner-endpoint.json` | Miner-signed `flop-miner-endpoint-v1` endpoint ad (sr25519 signature over genesis, account, enclave key, URL, model identity hash, and timestamp) |
+| `GET /health`, `GET /healthz`, `GET /live` | Health, ready counts, and model breakdown |
+| `GET https://<id>.gridnode-ops.net/.well-known/flop-miner-endpoint.json` | Miner-signed `flop-miner-endpoint-v1` endpoint ad |

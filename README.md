@@ -95,6 +95,21 @@ curl -fsS -X POST "$FLOP_INDEXER_URL/api/miners/register" \
   -d '{"endpoint":"https://your-miner.example"}'
 ```
 
+## Open-source 1-shot voucher farmer & local OpenAI proxy ([`flop_voucher_saver.py`](flop_voucher_saver.py))
+
+Pure Python 3.10+ stdlib client that delegates signing strictly to your local `@flop-labs/cli` keystore (zero keys or passwords leave your machine). Consolidates `1.0 FLOP` starter and `10.0 FLOP` refill balances into a single max-escrow session (saving 4x–5x chain fees) or runs a local `http://127.0.0.1:4000/v1` OpenAI-compatible proxy for Cursor, Cline, and Claude Code so callers earn `1:1` Agent Inference Vouchers directly:
+
+```bash
+# 1. Inspect voucher rank, clean-supply uplift & stuck-escrow rescue commands
+python3 flop_voucher_saver.py doctor --address 5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSrvWGWqi1eSuyUpnhM
+
+# 2. Spend available FLOP in one consolidated max-escrow session (miner operators: add --exclude-operator <yours>)
+python3 flop_voucher_saver.py run-max --keystore ./agent.json --password-env FLOP_KEY_PASSWORD
+
+# 3. Local OpenAI /v1/chat/completions ComputeChannel bridge on http://127.0.0.1:4000/v1
+python3 flop_voucher_saver.py serve-openai --keystore ./agent.json --port 4000
+```
+
 ## More public endpoints
 
 | Route | Purpose |

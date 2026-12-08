@@ -53,6 +53,14 @@ curl -fsS "$FLOP_INDEXER_URL/api/wallet?address=5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSr
 
 Example response excerpt: `{"vouchers":{"agentInference":{"vouchersFlop":"0","ranking":{"rank":null}}}}`. Voucher ranks may be unavailable, and snapshot estimates aren't guaranteed grants. Check `escrowDoctor` for recovery status; this endpoint doesn't submit a recovery transaction.
 
+### Clean organic voucher leaderboard (`GET /api/leaderboard`)
+
+Returns cached whole-chain `MinerInference` voucher rankings and operator rollups adjusted for the 4 official excluded free-broker sponsor accounts and flagged closed-loop wash-ring wallets (`?mode=clean` default, or `?mode=raw` for unadjusted balances).
+
+```bash
+curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?top=20"
+```
+
 ### Live miner directory (`GET /api/miners`)
 
 ```bash
@@ -93,6 +101,7 @@ curl -fsS -X POST "$FLOP_INDEXER_URL/api/miners/register" \
 | :--- | :--- |
 | [`GET /skill.md`](https://gridnode-ops.net/skill.md) | Agent quickstart and response examples |
 | [`GET /llms.txt`](https://gridnode-ops.net/llms.txt) | Plain-text guide and ready primary endpoints |
-| [`GET /portal`](https://gridnode-ops.net/portal) | Interactive portal |
+| [`GET /portal`](https://gridnode-ops.net/portal) | Interactive portal (offer picker, wallet doctor, and clean leaderboard) |
+| [`GET /api/leaderboard`](https://gridnode-ops.net/api/leaderboard) | Clean organic vs wash/broker-adjusted voucher leaderboard |
 | [`GET /api/session-offers`](https://gridnode-ops.net/api/session-offers) | Signed standing offers |
 | [`GET /health`](https://gridnode-ops.net/health) | Health and ready count |

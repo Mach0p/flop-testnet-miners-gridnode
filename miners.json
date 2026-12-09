@@ -11,7 +11,7 @@
   "walletDoctorUrl": "https://gridnode-ops.net/api/wallet?address=<SS58>",
   "voucherSaverScript": "https://raw.githubusercontent.com/Mach0p/flop-testnet-miners-gridnode/main/flop_voucher_saver.py",
   "note": "Snapshot of primary gridnode-ops endpoints. Fetch https://gridnode-ops.net/api/miners for live readiness, terms, and community listings.",
-  "snapshotAt": "2026-12-09T14:15:00Z",
+  "snapshotAt": "2026-12-09T15:45:00Z",
   "indexerUrl": "https://gridnode-ops.net",
   "miners": [
     {
@@ -67,8 +67,8 @@
       "miner": "5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9",
       "endpoint": "https://m6.gridnode-ops.net",
       "endpointAd": "https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
-      "model": "qwen/qwen3-4b",
-      "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
+      "model": "qwen/qwen3-8b",
+      "modelHash": "0x2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
       "admissible": true,
       "minEscrowFlop": "0.50",
       "maxTurns": 1024,

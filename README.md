@@ -74,7 +74,7 @@ Omit `model` for all models, or use `?local=1` to list only gridnode-ops endpoin
 
 The live directory includes primary and community miners. Ready models at the time of this snapshot include `qwen/qwen3-14b`, `qwen/qwen3-4b`, `qwen/qwen3-8b`, `qwen/qwen3-32b-fp8`, and `qwen/qwen3-1.7b`.
 
-Public primary snapshot (2026-12-09T14:15:00Z):
+Public primary snapshot (2026-12-09T15:45:00Z):
 
 | Endpoint | Miner (public SS58) | Model | Minimum escrow (FLOP) | Max turns | Max duration (seconds) |
 | :--- | :--- | :--- | ---: | ---: | ---: |
@@ -82,7 +82,7 @@ Public primary snapshot (2026-12-09T14:15:00Z):
 | <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-4b` | 0.50 | 1024 | 1200 |
 | <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-8b` | 0.50 | 1024 | 1200 |
 | <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 0.50 | 1024 | 1200 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-4b` | 0.50 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-8b` | 0.50 | 1024 | 1200 |
 | <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 0.50 | 1024 | 1200 |
 | <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-4b` | 0.50 | 1024 | 1200 |
 

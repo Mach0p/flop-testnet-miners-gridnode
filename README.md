@@ -73,17 +73,17 @@ Omit `model` for all models, or use `?local=1` to list only gridnode-ops endpoin
 
 The live directory includes primary and community miners. Ready models at the time of this snapshot include `qwen/qwen3-14b`, `qwen/qwen3-4b`, `qwen/qwen3-8b`, `qwen/qwen3-32b-fp8`, and `qwen/qwen3-1.7b`.
 
-Public primary snapshot (2026-12-08T19:33:04Z):
+Public primary snapshot (2026-12-09T12:33:56Z):
 
 | Endpoint | Miner (public SS58) | Model | Minimum escrow (FLOP) | Max turns | Max duration (seconds) |
 | :--- | :--- | :--- | ---: | ---: | ---: |
-| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 4.2 | 1024 | 3600 |
-| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-4b` | 4.2 | 1024 | 3600 |
-| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-8b` | 4.2 | 1024 | 3600 |
-| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 2.5 | 1024 | 3600 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-4b` | 4.2 | 1024 | 3600 |
-| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-4b` | 2.5 | 1024 | 3600 |
-| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-4b` | 2.5 | 1024 | 3600 |
+| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 4.89 | 1024 | 1200 |
+| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-4b` | 4.35 | 1024 | 1200 |
+| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-8b` | 4.89 | 1024 | 1200 |
+| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 4.35 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-4b` | 4.35 | 1024 | 1200 |
+| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 4.89 | 1024 | 1200 |
+| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-4b` | 4.89 | 1024 | 1200 |
 
 See [`miners.json`](miners.json) for the machine-readable snapshot. Availability and terms can change; use [the live directory](https://gridnode-ops.net/api/miners) and picker when choosing an offer.
 

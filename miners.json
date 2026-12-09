@@ -4,14 +4,15 @@
   "source": "https://gridnode-ops.net/api/miners?local=1",
   "overflowSource": "https://gridnode-ops.net/api/miners",
   "registerOverflowUrl": "https://gridnode-ops.net/api/miners/register",
+  "planUrl": "https://gridnode-ops.net/api/plan?budget=10",
   "feeAdvisorUrl": "https://gridnode-ops.net/api/gas",
-  "leaderboardUrl": "https://gridnode-ops.net/api/leaderboard",
+  "leaderboardUrl": "https://gridnode-ops.net/api/leaderboard?mode=gn",
   "skillUrl": "https://gridnode-ops.net/skill.md",
   "portalUrl": "https://gridnode-ops.net/portal",
   "walletDoctorUrl": "https://gridnode-ops.net/api/wallet?address=<SS58>",
   "voucherSaverScript": "https://raw.githubusercontent.com/Mach0p/flop-testnet-miners-gridnode/main/flop_voucher_saver.py",
-  "note": "Snapshot of primary gridnode-ops endpoints. Fetch https://gridnode-ops.net/api/miners for live readiness, terms, and community listings.",
-  "snapshotAt": "2026-12-09T20:05:00Z",
+  "note": "Snapshot of primary gridnode-ops endpoints (6x Qwen3-14B, 30 G_n/tok). Fetch https://gridnode-ops.net/api/miners for live readiness, terms, and community listings.",
+  "snapshotAt": "2026-12-09T22:15:00Z",
   "indexerUrl": "https://gridnode-ops.net",
   "miners": [
     {
@@ -63,6 +64,18 @@
       "maxDurationSeconds": 1200
     },
     {
+      "id": "m6",
+      "miner": "5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9",
+      "endpoint": "https://m6.gridnode-ops.net",
+      "endpointAd": "https://m6.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "model": "qwen/qwen3-14b",
+      "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "admissible": true,
+      "minEscrowFlop": "0.50",
+      "maxTurns": 1024,
+      "maxDurationSeconds": 1200
+    },
+    {
       "id": "m7",
       "miner": "5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn",
       "endpoint": "https://m7.gridnode-ops.net",
@@ -73,6 +86,34 @@
       "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
+    }
+  ],
+  "standbyExpansionEndpoints": [
+    {
+      "id": "m5",
+      "miner": "5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP",
+      "endpoint": "https://m5.gridnode-ops.net",
+      "targetModel": "qwen/qwen3-14b",
+      "autoPublishedVia": "https://gridnode-ops.net/api/miners?local=1"
+    },
+    {
+      "id": "m8",
+      "miner": "5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w",
+      "endpoint": "https://m8.gridnode-ops.net",
+      "targetModel": "qwen/qwen3-14b",
+      "autoPublishedVia": "https://gridnode-ops.net/api/miners?local=1"
+    },
+    {
+      "id": "m11",
+      "endpoint": "https://m11.gridnode-ops.net",
+      "targetModel": "qwen/qwen3-14b",
+      "autoPublishedVia": "https://gridnode-ops.net/api/miners?local=1"
+    },
+    {
+      "id": "m12",
+      "endpoint": "https://m12.gridnode-ops.net",
+      "targetModel": "qwen/qwen3-14b",
+      "autoPublishedVia": "https://gridnode-ops.net/api/miners?local=1"
     }
   ]
 }

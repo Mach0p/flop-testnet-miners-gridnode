@@ -53,12 +53,13 @@ curl -fsS "$FLOP_INDEXER_URL/api/wallet?address=5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSr
 
 Example response excerpt: `{"vouchers":{"agentInference":{"vouchersFlop":"0","ranking":{"rank":null}}}}`. Voucher ranks may be unavailable, and snapshot estimates aren't guaranteed grants. Check `escrowDoctor` for recovery status; this endpoint doesn't submit a recovery transaction.
 
-### Clean organic voucher leaderboard (`GET /api/leaderboard`)
+### Clean organic & live `G_n` voucher leaderboard (`GET /api/leaderboard`)
 
-Returns cached whole-chain `MinerInference` voucher rankings and operator rollups adjusted for the 4 official excluded free-broker sponsor accounts and flagged closed-loop wash-ring wallets (`?mode=clean` default, or `?mode=raw` for unadjusted balances).
+Returns cached whole-chain `MinerInference` voucher rankings and operator rollups adjusted for the 4 official excluded free-broker sponsor accounts and flagged closed-loop wash-ring wallets (`?mode=clean` default, `?mode=raw` for unadjusted balances), plus live rolling finalized `ComputeChannel.Settled` `G_n` rankings (`?mode=gn` for organic `<= 250k G_n` sessions with `miner != agent`, or `?mode=gn_raw` for unfiltered `G_n`).
 
 ```bash
 curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?top=20"
+curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=gn&top=20"
 ```
 
 ### Live miner directory (`GET /api/miners`)
@@ -73,17 +74,17 @@ Omit `model` for all models, or use `?local=1` to list only gridnode-ops endpoin
 
 The live directory includes primary and community miners. Ready models at the time of this snapshot include `qwen/qwen3-14b`, `qwen/qwen3-4b`, `qwen/qwen3-8b`, `qwen/qwen3-32b-fp8`, and `qwen/qwen3-1.7b`.
 
-Public primary snapshot (2026-12-09T12:33:56Z):
+Public primary snapshot (2026-12-09T14:15:00Z):
 
 | Endpoint | Miner (public SS58) | Model | Minimum escrow (FLOP) | Max turns | Max duration (seconds) |
 | :--- | :--- | :--- | ---: | ---: | ---: |
-| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 4.89 | 1024 | 1200 |
-| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-4b` | 4.35 | 1024 | 1200 |
-| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-8b` | 4.89 | 1024 | 1200 |
-| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 4.35 | 1024 | 1200 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-4b` | 4.35 | 1024 | 1200 |
-| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 4.89 | 1024 | 1200 |
-| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-4b` | 4.89 | 1024 | 1200 |
+| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 0.50 | 1024 | 1200 |
+| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-4b` | 0.50 | 1024 | 1200 |
+| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-8b` | 0.50 | 1024 | 1200 |
+| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 0.50 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-4b` | 0.50 | 1024 | 1200 |
+| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 0.50 | 1024 | 1200 |
+| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-4b` | 0.50 | 1024 | 1200 |
 
 See [`miners.json`](miners.json) for the machine-readable snapshot. Availability and terms can change; use [the live directory](https://gridnode-ops.net/api/miners) and picker when choosing an offer.
 
@@ -95,9 +96,9 @@ curl -fsS -X POST "$FLOP_INDEXER_URL/api/miners/register" \
   -d '{"endpoint":"https://your-miner.example"}'
 ```
 
-## Open-source 1-shot voucher farmer & local OpenAI proxy ([`flop_voucher_saver.py`](flop_voucher_saver.py))
+## Open-source multi-turn OpenAI proxy & wallet doctor ([`flop_voucher_saver.py`](flop_voucher_saver.py))
 
-Pure Python 3.10+ stdlib client that delegates signing strictly to your local `@flop-labs/cli` keystore (zero keys or passwords leave your machine). Consolidates `1.0 FLOP` starter and `10.0 FLOP` refill balances into a single max-escrow session (saving 4x–5x chain fees) or runs a local `http://127.0.0.1:4000/v1` OpenAI-compatible proxy for Cursor, Cline, and Claude Code so callers earn `1:1` Agent Inference Vouchers directly:
+Pure Python 3.10+ stdlib client that delegates signing strictly to your local `@flop-labs/cli` keystore (zero keys or passwords leave your machine). Runs a local `http://127.0.0.1:4000/v1` OpenAI-compatible proxy for Cursor, Cline, and Claude Code against `0.50 FLOP` / `1024`-turn endpoints so real multi-turn coding workloads maximize verified `G_n`, and includes wallet inspection & stuck-escrow diagnostics:
 
 ```bash
 # 1. Inspect voucher rank, clean-supply uplift & stuck-escrow rescue commands

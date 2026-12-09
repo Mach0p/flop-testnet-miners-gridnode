@@ -11,7 +11,7 @@
   "walletDoctorUrl": "https://gridnode-ops.net/api/wallet?address=<SS58>",
   "voucherSaverScript": "https://raw.githubusercontent.com/Mach0p/flop-testnet-miners-gridnode/main/flop_voucher_saver.py",
   "note": "Snapshot of primary gridnode-ops endpoints. Fetch https://gridnode-ops.net/api/miners for live readiness, terms, and community listings.",
-  "snapshotAt": "2026-12-09T12:33:56Z",
+  "snapshotAt": "2026-12-09T14:15:00Z",
   "indexerUrl": "https://gridnode-ops.net",
   "miners": [
     {
@@ -22,7 +22,7 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "4.89",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -34,7 +34,7 @@
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "admissible": true,
-      "minEscrowFlop": "4.35",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -46,7 +46,7 @@
       "model": "qwen/qwen3-8b",
       "modelHash": "0x2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
       "admissible": true,
-      "minEscrowFlop": "4.89",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -58,7 +58,7 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "4.35",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -70,7 +70,7 @@
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "admissible": true,
-      "minEscrowFlop": "4.35",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -82,7 +82,7 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "4.89",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -94,7 +94,7 @@
       "model": "qwen/qwen3-4b",
       "modelHash": "0xf2a08aee12ffc0695999ece482a09fc85dd3d6abed479ea7445533f42cc4da21",
       "admissible": true,
-      "minEscrowFlop": "4.89",
+      "minEscrowFlop": "0.50",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     }

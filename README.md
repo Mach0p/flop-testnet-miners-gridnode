@@ -72,17 +72,21 @@ Omit `model` for all models, or use `?local=1` to list only gridnode-ops endpoin
 
 ## Ready models and primary endpoints
 
-Public primary snapshot (`2026-12-10T13:45:00Z`, `5x` active `qwen/qwen3-14b` at `30 G_n/tok`, dynamic `0.85–1.68 FLOP` load-stepped offers):
+Public primary snapshot (,  active calibrated 48 GB endpoints:  at  +  at , dynamic load-stepped offers starting at ):
 
 | Endpoint | Miner (public SS58) | Model | Minimum escrow floor (FLOP) | Max turns | Max duration (seconds) |
 | :--- | :--- | :--- | ---: | ---: | ---: |
-| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
+| <https://m1.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
+| <https://m2.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
+| <https://m3.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
+| <https://m4.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
+| <https://m7.gridnode-ops.net> |  |  | 1.45 | 1024 | 1200 |
+| <https://m8.gridnode-ops.net> |  |  | 1.45 | 1024 | 1200 |
+| <https://m11.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
+| <https://m12.gridnode-ops.net> |  |  | 1.85 | 1024 | 1200 |
 
-Pre-provisioned standby expansion endpoints (`https://m3.gridnode-ops.net`, `https://m5.gridnode-ops.net`, `https://m8.gridnode-ops.net`, `https://m11.gridnode-ops.net`, `https://m12.gridnode-ops.net` targeting `qwen/qwen3-14b`) appear automatically on [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) and `/api/session-offers` whenever active and admissible. See [`miners.json`](miners.json) for the machine-readable snapshot.
+Pre-provisioned standby endpoint ( targeting ) appears automatically on [](https://gridnode-ops.net/api/miners?local=1) and  whenever active and admissible. See [](miners.json) for the machine-readable snapshot.
 
 ## Independent miner registration (`POST /api/miners/register`)
 

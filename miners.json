@@ -11,8 +11,8 @@
   "portalUrl": "https://gridnode-ops.net/portal",
   "walletDoctorUrl": "https://gridnode-ops.net/api/wallet?address=<SS58>",
   "voucherSaverScript": "https://raw.githubusercontent.com/Mach0p/flop-testnet-miners-gridnode/main/flop_voucher_saver.py",
-  "note": "Snapshot of primary gridnode-ops endpoints (Qwen3-14B, 30 G_n/tok, dynamic 0.85-1.68 FLOP load-stepped offers). Fetch https://gridnode-ops.net/api/miners for live readiness, terms, and community listings.",
-  "snapshotAt": "2026-12-10T13:45:00Z",
+  "note": "Snapshot of 9 active calibrated primary gridnode-ops endpoints (7x Qwen3-14B @ 30 G_n/tok + 2x Qwen3-8B @ 17 G_n/tok, dynamic load-stepped signed offers starting at 1.45 FLOP). Fetch https://gridnode-ops.net/api/miners for live readiness, terms, and community listings.",
+  "snapshotAt": "2026-12-11T02:35:00Z",
   "indexerUrl": "https://gridnode-ops.net",
   "miners": [
     {
@@ -23,7 +23,7 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "0.85",
+      "minEscrowFlop": "1.85",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -35,7 +35,19 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "0.85",
+      "minEscrowFlop": "1.85",
+      "maxTurns": 1024,
+      "maxDurationSeconds": 1200
+    },
+    {
+      "id": "m3",
+      "miner": "5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7",
+      "endpoint": "https://m3.gridnode-ops.net",
+      "endpointAd": "https://m3.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "model": "qwen/qwen3-14b",
+      "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "admissible": true,
+      "minEscrowFlop": "1.85",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -47,7 +59,7 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "0.85",
+      "minEscrowFlop": "1.85",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -59,7 +71,7 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "0.85",
+      "minEscrowFlop": "1.85",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     },
@@ -71,7 +83,43 @@
       "model": "qwen/qwen3-14b",
       "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
       "admissible": true,
-      "minEscrowFlop": "0.85",
+      "minEscrowFlop": "1.45",
+      "maxTurns": 1024,
+      "maxDurationSeconds": 1200
+    },
+    {
+      "id": "m8",
+      "miner": "5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w",
+      "endpoint": "https://m8.gridnode-ops.net",
+      "endpointAd": "https://m8.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "model": "qwen/qwen3-14b",
+      "modelHash": "0x4f8fcb1427199f8eaeaab751b6df123366a5792d021a695223c2c78e9e2634ce",
+      "admissible": true,
+      "minEscrowFlop": "1.45",
+      "maxTurns": 1024,
+      "maxDurationSeconds": 1200
+    },
+    {
+      "id": "m11",
+      "miner": "5CrPuWviRPJADT42wcRCHxnkvSUQShSbE1P5nfB6ZUYHSsKp",
+      "endpoint": "https://m11.gridnode-ops.net",
+      "endpointAd": "https://m11.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "model": "qwen/qwen3-8b",
+      "modelHash": "0x2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "admissible": true,
+      "minEscrowFlop": "1.85",
+      "maxTurns": 1024,
+      "maxDurationSeconds": 1200
+    },
+    {
+      "id": "m12",
+      "miner": "5CG6j9c7AZMwZTJ6dCmP2cBBEqtEwCL9eF5EwdFa9tmQp16N",
+      "endpoint": "https://m12.gridnode-ops.net",
+      "endpointAd": "https://m12.gridnode-ops.net/.well-known/flop-miner-endpoint.json",
+      "model": "qwen/qwen3-8b",
+      "modelHash": "0x2dc476dabd39fb86d216e04f3c50313a22fa9e5bfa65f8e236557c30ddfaba55",
+      "admissible": true,
+      "minEscrowFlop": "1.85",
       "maxTurns": 1024,
       "maxDurationSeconds": 1200
     }

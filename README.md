@@ -72,17 +72,22 @@ Omit `model` for all models, or use `?local=1` to list only gridnode-ops endpoin
 
 ## Ready models and primary endpoints
 
-Public primary snapshot (`2026-12-10T13:45:00Z`, `5x` active `qwen/qwen3-14b` at `30 G_n/tok`, dynamic `0.85–1.68 FLOP` load-stepped offers):
+Public primary snapshot (`2026-12-11T17:00:00Z`, `10x` active endpoints across `qwen/qwen3-14b` [`30 G_n/tok`] and `qwen/qwen3-8b` [`17 G_n/tok`], load-stepped offers from `1.48 FLOP` idle floor):
 
-| Endpoint | Miner (public SS58) | Model | Minimum escrow floor (FLOP) | Max turns | Max duration (seconds) |
+| Endpoint | Miner (public SS58) | Model | Idle escrow floor (FLOP) | Max turns | Max duration (seconds) |
 | :--- | :--- | :--- | ---: | ---: | ---: |
-| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
-| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 0.85 | 1024 | 1200 |
+| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
+| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
+| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
+| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
+| <https://m5.gridnode-ops.net> | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
+| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 1.48 | 1024 | 1200 |
+| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-14b` | 1.48 | 1024 | 1200 |
+| <https://m11.gridnode-ops.net> | `5CrPuWviRPJADT42wcRCHxnkvSUQShSbE1P5nfB6ZUYHSsKp` | `qwen/qwen3-8b` | 1.65 | 1024 | 1200 |
+| <https://m12.gridnode-ops.net> | `5CG6j9c7AZMwZTJ6dCmP2cBBEqtEwCL9eF5EwdFa9tmQp16N` | `qwen/qwen3-8b` | 1.65 | 1024 | 1200 |
 
-Pre-provisioned standby expansion endpoints (`https://m3.gridnode-ops.net`, `https://m5.gridnode-ops.net`, `https://m8.gridnode-ops.net`, `https://m11.gridnode-ops.net`, `https://m12.gridnode-ops.net` targeting `qwen/qwen3-14b`) appear automatically on [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) and `/api/session-offers` whenever active and admissible. See [`miners.json`](miners.json) for the machine-readable snapshot.
+Fetch [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) and `/api/session-offers` for real-time readiness and current load-stepped terms. See [`miners.json`](miners.json) for the machine-readable snapshot.
 
 ## Independent miner registration (`POST /api/miners/register`)
 

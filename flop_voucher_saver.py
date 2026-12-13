@@ -200,9 +200,12 @@ def list_eligible_miners(
     ed = excl_domains or set()
     em = excl_miners or set()
     eo = excl_operators or set()
-    has_excl = bool(ed or em or eo)
+    excl_primary_indexer = (
+        "gridnode-ops" in eo
+        or any("gridnode-ops.net" in d for d in ed)
+    )
     qs: dict[str, str] = {}
-    if has_excl:
+    if excl_primary_indexer:
         qs["all"] = "1"
     if model:
         qs["model"] = model

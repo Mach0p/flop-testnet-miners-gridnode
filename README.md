@@ -53,13 +53,13 @@ Pass a public FLOP testnet SS58 address (format 42); never send a seed, private 
 curl -fsS "$FLOP_INDEXER_URL/api/wallet?address=5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSrvWGWqi1eSuyUpnhM"
 ```
 
-### Live `G_n` & clean organic voucher leaderboard (`GET /api/leaderboard`)
+### Live network `G_n` & clean organic voucher summary (`GET /api/leaderboard`)
 
-Returns live rolling finalized `ComputeChannel.Settled` `G_n` rankings (`?mode=gn` for organic `<= 250k G_n` sessions with `miner != agent`, or `?mode=gn_raw` for unfiltered `G_n`), plus cached whole-chain `MinerInference` voucher rankings (`?mode=clean` default, `?mode=raw` unadjusted):
+Returns live rolling finalized `ComputeChannel.Settled` network-wide `G_n` pulse (`?mode=gn` for organic `<= 250k G_n` summary with `miner != agent`), plus cached whole-chain Clean Organic `MinerInference` voucher supply summary (`?mode=clean`):
 
 ```bash
-curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=gn&top=20"
-curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=clean&top=20"
+curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=gn"
+curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=clean"
 ```
 
 ### Live miner directory (`GET /api/miners`)
@@ -68,34 +68,26 @@ curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=clean&top=20"
 curl -fsS "$FLOP_INDEXER_URL/api/miners?model=qwen%2Fqwen3-14b"
 ```
 
-Omit `model` for all models, or use `?local=1` to list only gridnode-ops endpoints.
+Omit `model` for all models.
 
 ## Ready models and primary endpoints
 
-Public primary snapshot (`2026-12-11T17:00:00Z`, `10x` active calibrated endpoints: `8x qwen/qwen3-14b` at `30 G_n/tok` + `2x qwen/qwen3-8b` at `17 G_n/tok`, dynamic load-stepped offers starting at `1.45 FLOP`):
+Public primary snapshot (`2026-12-13T20:20:00Z`, `10x` active calibrated endpoints: `9x qwen/qwen3-14b` at `30 G_n/tok` + `1x qwen/qwen3-4b` at `9 G_n/tok`, dynamic fee-adjusted signed offers):
 
-| Endpoint | Miner (public SS58) | Model | Minimum escrow floor (FLOP) | Max turns | Max duration (seconds) |
+| Endpoint | Miner (public SS58) | Model | Snapshot min escrow (FLOP) | Max turns | Max duration (seconds) |
 | :--- | :--- | :--- | ---: | ---: | ---: |
-| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
-| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
-| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
-| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
-| <https://m5.gridnode-ops.net> | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 1.85 | 1024 | 1200 |
-| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 1.45 | 1024 | 1200 |
-| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-14b` | 1.45 | 1024 | 1200 |
-| <https://m11.gridnode-ops.net> | `5CrPuWviRPJADT42wcRCHxnkvSUQShSbE1P5nfB6ZUYHSsKp` | `qwen/qwen3-8b` | 1.65 | 1024 | 1200 |
-| <https://m12.gridnode-ops.net> | `5CG6j9c7AZMwZTJ6dCmP2cBBEqtEwCL9eF5EwdFa9tmQp16N` | `qwen/qwen3-8b` | 1.65 | 1024 | 1200 |
+| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 4.47 | 1024 | 1200 |
+| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 3.77 | 1024 | 1200 |
+| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-14b` | 3.49 | 1024 | 1200 |
+| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 4.42 | 1024 | 1200 |
+| <https://m5.gridnode-ops.net> | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `qwen/qwen3-14b` | 4.38 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 4.14 | 1024 | 1200 |
+| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 3.38 | 1024 | 1200 |
+| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-14b` | 3.38 | 1024 | 1200 |
+| <https://m11.gridnode-ops.net> | `5CrPuWviRPJADT42wcRCHxnkvSUQShSbE1P5nfB6ZUYHSsKp` | `qwen/qwen3-14b` | 4.10 | 1024 | 1200 |
+| <https://m12.gridnode-ops.net> | `5CG6j9c7AZMwZTJ6dCmP2cBBEqtEwCL9eF5EwdFa9tmQp16N` | `qwen/qwen3-4b` | 4.14 | 1024 | 1200 |
 
-Fetch [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) and `/api/session-offers` for real-time readiness and current load-stepped terms. See [`miners.json`](miners.json) for the machine-readable snapshot.
-
-## Independent miner registration (`POST /api/miners/register`)
-
-```bash
-curl -fsS -X POST "$FLOP_INDEXER_URL/api/miners/register" \
-  -H "Content-Type: application/json" \
-  -d '{"endpoint":"https://your-miner.example"}'
-```
+Fetch [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) and `/api/session-offers` for real-time readiness and current fee-adjusted terms. See [`miners.json`](miners.json) for the machine-readable snapshot.
 
 ## Open-source `G_n` farmer, SSE OpenAI proxy & MCP server ([`flop_voucher_saver.py`](flop_voucher_saver.py))
 

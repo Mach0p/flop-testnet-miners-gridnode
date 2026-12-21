@@ -11,6 +11,10 @@ Commands:
       Inspect rolling G_n & #3326 outlier safety, Agent (3:1) / Miner / Validator
       D-0539 status, and print 1-command rescues for stuck ComputeChannel escrows.
 
+  python flop_voucher_saver.py unlock-starter --keystore ./agent.json
+      Unlocks a brand-new Day-1 1.0 FLOP Testnet wallet (`agent_spend_missing`) on
+      any solvent <=0.96 FLOP offer while keeping FLOP_INDEXER_URL pinned for 10F/day.
+
   python flop_voucher_saver.py farm-gn --keystore ./agent.json [--max-tranches 5]
       Splits spendable FLOP (e.g. 10 FLOP daily faucet grant) into up to 5 diverse
       ~1.95 FLOP Qwen3-14B (30 G_n/tok, --max-tokens 2048) sessions across distinct
@@ -25,7 +29,16 @@ Commands:
 
   python flop_voucher_saver.py serve-openai --keystore ./agent.json [--port 4000]
       Local http://127.0.0.1:4000/v1 OpenAI-compatible proxy (both JSON and
-      `stream: true` SSE) for Cursor, Cline, Claude Code, OpenClaw, and `openai` SDK.
+      `stream: true` SSE) for Hermes, OpenClaw, LiteLLM, Cursor, Cline, and `openai` SDK.
+
+  python flop_voucher_saver.py sweep --keystore-dir ./wallets [--concurrency 4] [--goal max-gn]
+      Concurrent Whale & Fellow-Operator keystore-folder sweeper with automatic
+      gas-reserve clamping, 32k systems-audit corpus (`~810k+ G_n`/turn), multi-indexer
+      failover, and strict `--exclude-miners` / `--exclude-operator` anti-self-dealing.
+
+  python flop_voucher_saver.py broker-kit [--target all|hermes|openclaw|litellm|broker-gateway]
+      Print turnkey configs for Hermes, OpenClaw, LiteLLM, and official `broker-gateway 0.1.770`
+      backed by `FLOP_INDEXER_URL=https://gridnode-ops.net` + multi-indexer failover.
 
   python flop_voucher_saver.py mcp
       Zero-dependency stdio MCP server exposing FLOP miner discovery, G_n planning,
@@ -42,9 +55,13 @@ Anti-self-dealing:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hmac
 import io
 import json
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -53,16 +70,55 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 from typing import Any
 
+_SAFE_SS58_RE = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{45,50}$")
+_SAFE_MODEL_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_./+-]{1,95}$")
+_SAFE_ENDPOINT_RE = re.compile(r"^https?://[a-zA-Z0-9.-]+(?::\d{2,5})?(?:/[a-zA-Z0-9_./-]*)?$")
+
+
+class BoundedOpenAIHTTPServer(HTTPServer):
+    allow_reuse_address = True
+    request_queue_size = 32
+
+    def __init__(self, server_address: tuple[str, int], handler_cls: type[BaseHTTPRequestHandler], max_workers: int = 12) -> None:
+        super().__init__(server_address, handler_cls)
+        self._pool = ThreadPoolExecutor(max_workers=max(2, max_workers))
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            request.settimeout(20.0)
+            self.finish_request(request, client_address)
+        except Exception:
+            self.handle_error(request, client_address)
+        finally:
+            self.shutdown_request(request)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        self._pool.submit(self.process_request_thread, request, client_address)
+
+    def server_close(self) -> None:
+        super().server_close()
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
 DEFAULT_INDEXER_URL = "https://gridnode-ops.net"
+DEFAULT_FAILOVER_INDEXERS: tuple[str, ...] = (
+    "https://gridnode-ops.net",
+    "https://hayesfloptribe.com",
+    "https://flop-fast-index.xyz",
+)
+PINNED_BROKER_GATEWAY_IMAGE = (
+    "ghcr.io/flop-labs/flop-core/broker-gateway"
+    "@sha256:771e45a3027e58177d311a55fac0cbcb1e523ef88a4f20717f362d2371b1cf7e"
+)
 DEFAULT_NETWORK = "testnet"
 DEFAULT_MODEL = "qwen/qwen3-14b"
 DEFAULT_MAX_TOKENS = 2048
 MIN_STARTER_TRANCHE_FLOP = 0.50
 TARGET_GN_TRANCHE_FLOP = 1.95
 MAX_SINGLE_SESSION_FLOP = 25.0
+MAX_WHALE_SWEEP_FLOP = 45.0
 MIN_FEE_RESERVE_FLOP = 0.15
 
 GN_WORKLOAD_PROMPTS: tuple[str, ...] = (
@@ -77,7 +133,7 @@ GN_WORKLOAD_PROMPTS: tuple[str, ...] = (
 def _http_get_json(url: str, timeout: float = 10.0) -> tuple[int, dict[str, Any]]:
     req = urllib.request.Request(
         url,
-        headers={"Accept": "application/json", "User-Agent": "flop-voucher-saver/2.0"},
+        headers={"Accept": "application/json", "User-Agent": "flop-voucher-saver/2.1"},
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -89,6 +145,44 @@ def _http_get_json(url: str, timeout: float = 10.0) -> tuple[int, dict[str, Any]
         except Exception:
             body = {"error": f"http_{e.code}", "detail": raw[:200]}
         return e.code, body
+    except Exception as exc:
+        return 599, {"error": "network_error", "detail": str(exc)[:200]}
+
+
+def _http_get_text(url: str, timeout: float = 12.0, max_bytes: int = 262144) -> tuple[int, str]:
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "text/plain", "User-Agent": "flop-voucher-saver/2.1"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read(max_bytes).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, ""
+    except Exception:
+        return 599, ""
+
+
+def fetch_json_with_failover(
+    primary_indexer: str,
+    path: str,
+    *,
+    fallbacks: tuple[str, ...] | list[str] = DEFAULT_FAILOVER_INDEXERS,
+    timeout: float = 10.0,
+) -> tuple[int, dict[str, Any], str]:
+    """Try primary indexer first, failing over only on 5xx / transport errors."""
+    ordered: list[str] = []
+    for u in (primary_indexer, *fallbacks):
+        clean = str(u or "").strip().rstrip("/")
+        if clean and clean not in ordered:
+            ordered.append(clean)
+    last_st, last_body, last_base = 599, {"error": "no_indexers"}, ordered[0] if ordered else DEFAULT_INDEXER_URL
+    for base in ordered:
+        st, body = _http_get_json(f"{base}{path}", timeout=timeout)
+        last_st, last_body, last_base = st, body, base
+        if 200 <= st < 500:
+            return st, body, base
+    return last_st, last_body, last_base
 
 
 def _parse_csv_set(raw: str) -> set[str]:
@@ -295,6 +389,11 @@ def run_cli_session(
     max_tokens: int = DEFAULT_MAX_TOKENS,
     dry_run: bool = False,
 ) -> tuple[int, str]:
+    m_clean = str(miner_ss58 or "").strip()
+    ep_clean = str(endpoint or "").strip()
+    mod_clean = str(model or "").strip()
+    if not (_SAFE_SS58_RE.fullmatch(m_clean) and _SAFE_ENDPOINT_RE.fullmatch(ep_clean) and _SAFE_MODEL_RE.fullmatch(mod_clean)):
+        return 2, "rejected unsafe miner/endpoint/model metadata from indexer"
     budget_str = f"{budget_flop:.4f}".rstrip("0").rstrip(".")
     cmd = [
         flop_bin,
@@ -309,11 +408,11 @@ def run_cli_session(
         "--via",
         "offer",
         "--miner",
-        miner_ss58,
+        m_clean,
         "--endpoint",
-        endpoint,
+        ep_clean,
         "--model",
-        model,
+        mod_clean,
         "--max-flop",
         budget_str,
         "--max-tokens",
@@ -427,7 +526,16 @@ def execute_gn_farm_sessions(args: argparse.Namespace, single_shot: bool = False
     excl_o = _parse_csv_set(os.environ.get("FLOP_EXCLUDE_OPERATORS", "")) | _parse_csv_set(args.exclude_operator)
 
     open_fee = float((gas.get("estOpenFeeFlop") if st_g == 200 else 0.02) or 0.02)
-    if single_shot:
+    is_starter_cmd = getattr(args, "cmd", "") == "unlock-starter"
+    if is_starter_cmd:
+        spend_f = float(spend_s)
+        starter_b = round(min(0.96, max(0.0, spend_f - max(0.04, open_fee * 1.5))), 2)
+        if starter_b < MIN_STARTER_TRANCHE_FLOP:
+            print(f"[*] Idle: available {starter_b:.2f} FLOP < {MIN_STARTER_TRANCHE_FLOP:.2f} FLOP starter floor")
+            return 0
+        tranche_count = 1
+        per_flop = starter_b
+    elif single_shot:
         plan1 = compute_optimal_tranche(
             float(spend_s), open_fee, min_tranche_flop=args.min_tranche, max_tranche_flop=args.max_flop
         )
@@ -449,13 +557,22 @@ def execute_gn_farm_sessions(args: argparse.Namespace, single_shot: bool = False
         tranche_count = int(gplan["tranche_count"])
         per_flop = float(gplan["per_tranche_flop"])
 
+    req_model = "" if is_starter_cmd else args.model
     st_m, cands = list_eligible_miners(
-        base, per_flop, model=args.model, excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
+        base, per_flop, model=req_model, excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
     )
     if st_m != 200 or not cands:
         st_p, pick = select_best_miner(
-            base, per_flop, model=args.model, excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
+            base, per_flop, model=req_model, excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
         )
+        # Automatic Day-1 <=1.25 FLOP starter fallback across any ready model when default 14B floor is higher
+        if st_p != 200 and per_flop <= 1.25 and req_model == DEFAULT_MODEL:
+            starter_try = max(per_flop, round(min(0.96, float(spend_s) - max(0.04, open_fee * 1.5)), 2))
+            st_p, pick = select_best_miner(
+                base, starter_try, model="", excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
+            )
+            if st_p == 200:
+                per_flop = starter_try
         if st_p != 200:
             print(f"[!] No matching miner right now ({st_p}): {pick}")
             return 2
@@ -491,6 +608,222 @@ def execute_gn_farm_sessions(args: argparse.Namespace, single_shot: bool = False
     return 0 if settled_ok > 0 else 1
 
 
+def discover_keystores(keystore_dir: str) -> list[tuple[str, str]]:
+    """Return sorted (keystore_path, ss58_address) tuples for valid JSON keystores in a folder."""
+    root = os.path.abspath(keystore_dir)
+    if not os.path.isdir(root):
+        return []
+    found: list[tuple[str, str]] = []
+    for name in sorted(os.listdir(root)):
+        if not name.lower().endswith(".json"):
+            continue
+        fp = os.path.join(root, name)
+        if os.path.islink(fp) or not os.path.isfile(fp):
+            continue
+        addr = resolve_keystore_address(fp)
+        if addr and _SAFE_SS58_RE.fullmatch(addr):
+            found.append((fp, addr))
+    return found
+
+
+def cmd_sweep(
+    args: argparse.Namespace,
+    *,
+    runner: Any = None,
+    fallbacks: tuple[str, ...] | list[str] = DEFAULT_FAILOVER_INDEXERS,
+) -> int:
+    """Concurrent Whale & Fellow-Operator keystore-folder sweeper (Runtime 1014058 / Period #15)."""
+    base = args.indexer.rstrip("/")
+    wallets = discover_keystores(args.keystore_dir)
+    if not wallets:
+        print(f"[x] No valid *.json keystores with SS58 addresses found in {args.keystore_dir}", file=sys.stderr)
+        return 1
+    flop_bin = shutil.which("flop") or "flop"
+    if not args.dry_run and not os.environ.get(args.password_env):
+        print(f"[x] Set {args.password_env} in your environment before live sweeping", file=sys.stderr)
+        return 1
+
+    st_g, gas, active_idx = fetch_json_with_failover(base, "/api/gas", fallbacks=fallbacks)
+    if st_g == 200 and gas.get("regime") == "wait" and not args.force_fee:
+        print(f"[!] Chain fee regime is 'wait' ({gas.get('feeMultiplier')}x) on {active_idx}; deferring sweep.")
+        return 2
+    open_fee = float((gas.get("estOpenFeeFlop") if st_g == 200 else 0.85) or 0.85)
+    gas_reserve = round(max(MIN_FEE_RESERVE_FLOP, open_fee * 1.35 + 0.10), 3)
+
+    excl_d = _parse_csv_set(os.environ.get("FLOP_EXCLUDE_DOMAINS", "")) | _parse_csv_set(args.exclude_domains)
+    excl_m = _parse_csv_set(os.environ.get("FLOP_EXCLUDE_MINERS", "")) | _parse_csv_set(args.exclude_miners)
+    excl_o = _parse_csv_set(os.environ.get("FLOP_EXCLUDE_OPERATORS", "")) | _parse_csv_set(args.exclude_operator)
+
+    max_flop = min(MAX_WHALE_SWEEP_FLOP, max(MIN_STARTER_TRANCHE_FLOP, float(args.max_flop)))
+    st_m, cands = list_eligible_miners(
+        active_idx, max_flop, model=args.model, excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
+    )
+    if (st_m != 200 or not cands) and active_idx != base:
+        st_m, cands = list_eligible_miners(
+            base, max_flop, model=args.model, excl_domains=excl_d, excl_miners=excl_m, excl_operators=excl_o
+        )
+    if st_m != 200 or not cands:
+        print(f"[!] No non-excluded solvent miners available on {active_idx} for model={args.model} <= {max_flop} FLOP", file=sys.stderr)
+        return 2
+
+    goal = str(getattr(args, "goal", "max-gn") or "max-gn").strip().lower()
+    corpus_prompt = ""
+    if goal in ("max-gn", "max_gn", "corpus", "whale") and not args.prompt:
+        st_c, txt_c = _http_get_text(f"{active_idx}/corpora/systems-audit-32k.txt", timeout=12.0)
+        if st_c == 200 and len(txt_c) > 20_000:
+            corpus_prompt = (
+                "Audit the distributed state-channel, TOPLOC verification, and DA erasure-coding "
+                "specification below for liveness and safety edge cases and list the top 5 findings.\n\n"
+                + txt_c
+            )
+    exec_fn = runner or run_cli_session
+    concurrency = max(1, min(8, int(getattr(args, "concurrency", 4) or 4)))
+    max_tokens = 1024 if corpus_prompt else int(getattr(args, "max_tokens", DEFAULT_MAX_TOKENS))
+
+    def _sweep_one(idx: int, ks_path: str, addr: str) -> dict[str, Any]:
+        st_w, wal = _http_get_json(f"{active_idx}/api/wallet?{urllib.parse.urlencode({'address': addr})}")
+        if st_w != 200:
+            return {"wallet": os.path.basename(ks_path), "address": addr, "status": "wallet_err", "detail": f"http_{st_w}"}
+        spend_raw = ((wal.get("escrowDoctor") or {}).get("spendableFlop"))
+        if spend_raw is None:
+            return {"wallet": os.path.basename(ks_path), "address": addr, "status": "skipped_miner_acct", "detail": "registered miner account"}
+        try:
+            spend_f = float(spend_raw)
+        except ValueError:
+            return {"wallet": os.path.basename(ks_path), "address": addr, "status": "skipped_invalid", "detail": str(spend_raw)}
+        avail = round(max(0.0, spend_f - gas_reserve), 2)
+        if avail < float(args.min_tranche):
+            return {
+                "wallet": os.path.basename(ks_path),
+                "address": addr,
+                "status": "skipped_low_balance",
+                "detail": f"avail {avail:.2f}F < min {args.min_tranche:.2f}F (reserve {gas_reserve:.2f}F)",
+            }
+        usable = [c for c in cands if float(c.get("_floor") or 999999.0) <= min(avail, max_flop) + 1e-9]
+        if not usable:
+            return {
+                "wallet": os.path.basename(ks_path),
+                "address": addr,
+                "status": "skipped_below_floor",
+                "detail": f"avail {avail:.2f}F < lowest eligible floor",
+            }
+        cand = usable[idx % len(usable)]
+        budget_use = round(min(avail, max_flop), 2)
+        if goal == "vouchers":
+            budget_use = round(max(float(cand["_floor"]), min(budget_use, float(cand["_floor"]) + 0.05)), 2)
+        prompt_use = args.prompt or corpus_prompt or GN_WORKLOAD_PROMPTS[idx % len(GN_WORKLOAD_PROMPTS)]
+        rc, out = exec_fn(
+            flop_bin=flop_bin,
+            indexer_url=active_idx,
+            network=args.network,
+            keystore_path=ks_path,
+            password_env=args.password_env,
+            miner_ss58=str(cand["miner"]),
+            endpoint=str(cand["endpoint"]),
+            model=str(cand.get("model") or args.model or DEFAULT_MODEL),
+            budget_flop=budget_use,
+            max_duration_sec=int(cand.get("maxDurationSeconds") or 1200),
+            prompt=prompt_use,
+            max_tokens=max_tokens,
+            dry_run=args.dry_run,
+        )
+        return {
+            "wallet": os.path.basename(ks_path),
+            "address": addr,
+            "status": ("dry_run" if args.dry_run else ("ok" if rc == 0 else f"exit_{rc}")),
+            "endpoint": cand["endpoint"],
+            "miner": cand["miner"],
+            "budgetFlop": budget_use,
+            "corpusMode": bool(corpus_prompt),
+            "detail": out[:200],
+        }
+
+    results: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        futs = [pool.submit(_sweep_one, i, fp, addr) for i, (fp, addr) in enumerate(wallets)]
+        for fut in futs:
+            results.append(fut.result())
+
+    ok_n = sum(1 for r in results if r["status"] in ("ok", "dry_run"))
+    print(f"=== FLOP Whale/Operator Sweep ({active_idx}, goal={goal}, wallets={len(wallets)}, ok={ok_n}, gasReserve={gas_reserve}F) ===")
+    for r in results:
+        ep_s = r.get("endpoint") or "-"
+        bf_s = f"{r['budgetFlop']}F" if "budgetFlop" in r else "-"
+        print(f"  - {r['wallet']} ({r['address'][:10]}...) | {r['status']} | {bf_s} | {ep_s} | {r.get('detail','')[:100]}")
+    return 0 if ok_n > 0 else 1
+
+
+def build_broker_kit_text(
+    *,
+    indexer_url: str = DEFAULT_INDEXER_URL,
+    port: int = 4000,
+    model: str = DEFAULT_MODEL,
+    target: str = "all",
+) -> str:
+    idx = indexer_url.rstrip("/")
+    tgt = str(target or "all").strip().lower()
+    sections: list[str] = [
+        f"# FLOP Turnkey Broker & Agent Orchestration Kit ({idx})",
+        f"# Compatible with: Hermes, OpenClaw, LiteLLM, Cline, Roo Code, Cursor & official broker-gateway 0.1.770 (PR #3855)",
+        "",
+    ]
+    if tgt in ("all", "broker-gateway", "broker"):
+        sections.extend([
+            "## 1. Official FLOP broker-gateway 0.1.770 (PR #3855 static-miner.mjs)",
+            f"export FLOP_INDEXER_URL={idx}",
+            f'curl -fsSL "{idx}/api/broker?model={urllib.parse.quote(model, safe="")}&format=sh" | bash',
+            "",
+            "# Pinned official broker-gateway image (multi-indexer failover ready):",
+            f"# Image: {PINNED_BROKER_GATEWAY_IMAGE}",
+            f"# Fallback indexers: {', '.join(DEFAULT_FAILOVER_INDEXERS)}",
+            "",
+        ])
+    if tgt in ("all", "hermes", "openclaw"):
+        sections.extend([
+            "## 2. Hermes & OpenClaw Turnkey Local Authenticated OpenAI Proxy",
+            "# Start authenticated loopback proxy (F-09 hardened: Bearer token + loopback Host guard):",
+            'export FLOP_KEY_PASSWORD="<your-keystore-password>"',
+            'export FLOP_LOCAL_OPENAI_API_KEY="$(python3 -c \'import secrets; print("flop-local-" + secrets.token_urlsafe(24))\')"',
+            f"python3 flop_voucher_saver.py --indexer {idx} serve-openai --keystore ./agent.json --port {int(port)} --model {model}",
+            "",
+            "# Point Hermes / OpenClaw / Cline / Cursor at your local proxy:",
+            f"export OPENAI_BASE_URL=http://127.0.0.1:{int(port)}/v1",
+            'export OPENAI_API_KEY="$FLOP_LOCAL_OPENAI_API_KEY"',
+            f"export HERMES_MODEL={model}",
+            f"export OPENCLAW_MODEL={model}",
+            "",
+        ])
+    if tgt in ("all", "litellm"):
+        sections.extend([
+            "## 3. LiteLLM Router Config (litellm_config.yaml)",
+            "```yaml",
+            "model_list:",
+            f"  - model_name: {model}",
+            "    litellm_params:",
+            f"      model: openai/{model}",
+            f"      api_base: http://127.0.0.1:{int(port)}/v1",
+            "      api_key: os.environ/FLOP_LOCAL_OPENAI_API_KEY",
+            "router_settings:",
+            "  num_retries: 2",
+            "  timeout: 180",
+            "```",
+            "",
+        ])
+    return "\n".join(sections)
+
+
+def cmd_broker_kit(args: argparse.Namespace) -> int:
+    print(
+        build_broker_kit_text(
+            indexer_url=args.indexer,
+            port=args.port,
+            model=args.model,
+            target=args.target,
+        )
+    )
+    return 0
+
+
 def make_openai_bridge_handler(cfg: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
     class OpenAIBridgeHandler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *a: Any) -> None:
@@ -500,16 +833,35 @@ def make_openai_bridge_handler(cfg: dict[str, Any]) -> type[BaseHTTPRequestHandl
             raw = json.dumps(payload).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
+
+        def _check_access(self) -> bool:
+            if cfg.get("enforce_loopback_host", True):
+                raw_host = str(self.headers.get("Host") or "").strip().lower()
+                host_only = raw_host.rsplit(":", 1)[0] if (raw_host and not raw_host.endswith("]")) else raw_host
+                if raw_host.startswith("[") and "]:" in raw_host:
+                    host_only = raw_host.split("]:", 1)[0] + "]"
+                if host_only not in ("127.0.0.1", "localhost", "::1", "[::1]"):
+                    self._send(403, {"error": {"message": "forbidden_host_header"}})
+                    return False
+            expected_key = str(cfg.get("api_key") or "").strip()
+            if expected_key:
+                auth_hdr = str(self.headers.get("Authorization") or "").strip()
+                cand_key = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+                if not cand_key or not hmac.compare_digest(cand_key.encode("utf-8"), expected_key.encode("utf-8")):
+                    self._send(401, {"error": {"message": "missing_or_invalid_api_key"}})
+                    return False
+            return True
 
         def _send_sse(self, cmpl_id: str, model_used: str, content: str, meta: dict[str, Any]) -> None:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             created = int(time.time())
             # Emit role chunk + chunked content deltas + stop + [DONE] for Cursor/Cline/Claude Code compatibility
@@ -545,12 +897,12 @@ def make_openai_bridge_handler(cfg: dict[str, Any]) -> type[BaseHTTPRequestHandl
 
         def do_OPTIONS(self) -> None:
             self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            self.send_header("Content-Length", "0")
             self.end_headers()
 
         def do_GET(self) -> None:
+            if not self._check_access():
+                return
             if self.path.rstrip("/") == "/v1/models":
                 st, m_body = _http_get_json(f"{cfg['indexer'].rstrip('/')}/api/miners")
                 models = sorted({str(r.get("model")) for r in (m_body.get("data") or []) if isinstance(r, dict) and r.get("model")}) if st == 200 else [DEFAULT_MODEL]
@@ -565,11 +917,23 @@ def make_openai_bridge_handler(cfg: dict[str, Any]) -> type[BaseHTTPRequestHandl
             self._send(404, {"error": {"message": "not_found"}})
 
         def do_POST(self) -> None:
+            if not self._check_access():
+                return
             if self.path.rstrip("/") != "/v1/chat/completions":
                 self._send(404, {"error": {"message": "not_found"}})
                 return
-            ln = int(self.headers.get("Content-Length") or 0)
-            req_obj = json.loads(self.rfile.read(ln).decode("utf-8", "replace")) if ln > 0 else {}
+            try:
+                ln = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                ln = -1
+            if ln < 0 or ln > 524_288:
+                self._send(413, {"error": {"message": "payload_too_large"}})
+                return
+            try:
+                req_obj = json.loads(self.rfile.read(ln).decode("utf-8", "replace")) if ln > 0 else {}
+            except Exception:
+                self._send(400, {"error": {"message": "invalid_json"}})
+                return
             req_model = str(req_obj.get("model") or "").strip()
             # Map generic IDE model names (gpt-4o, claude-*, auto) cleanly onto default FLOP model (qwen/qwen3-14b)
             model = cfg["default_model"] if (not req_model or req_model.startswith(("gpt-", "claude-", "o1", "o3", "auto"))) else req_model
@@ -813,6 +1177,10 @@ def selftest() -> int:
                 }
             elif self.path.startswith("/api/plan"):
                 body = {"status": "ok", "trancheCount": 5, "totalEstimatedGn": 327000}
+            elif self.path.startswith("/api/gas"):
+                body = {"status": "ok", "regime": "ok", "feeMultiplier": 100.0, "estOpenFeeFlop": 0.81}
+            elif self.path.startswith("/api/wallet"):
+                body = {"escrowDoctor": {"spendableFlop": "12.5"}}
             else:
                 body = {"status": "ok"}
             raw = json.dumps(body).encode("utf-8")
@@ -845,12 +1213,25 @@ def selftest() -> int:
             "excl_operators": set(),
             "runner": lambda **kw: (0, f"ACK:{kw['endpoint']}:{kw['model']}:{kw['budget_flop']}"),
         }
-        oa_srv = ThreadingHTTPServer(("127.0.0.1", 0), make_openai_bridge_handler(bridge_cfg))
+        oa_srv = BoundedOpenAIHTTPServer(("127.0.0.1", 0), make_openai_bridge_handler(bridge_cfg))
         oa_url = f"http://127.0.0.1:{oa_srv.server_port}"
         threading.Thread(target=oa_srv.serve_forever, daemon=True).start()
         try:
             st_m, mods = _http_get_json(f"{oa_url}/v1/models")
             assert st_m == 200 and mods["data"][0]["id"] == "qwen/qwen3-14b"
+            # DNS-rebinding Host header & CLI flag-injection guards (F-09)
+            req_rebind = urllib.request.Request(f"{oa_url}/v1/models", headers={"Host": "evil-rebind.example"})
+            try:
+                urllib.request.urlopen(req_rebind, timeout=3.0)
+                raise AssertionError("expected 403 on DNS-rebind Host header")
+            except urllib.error.HTTPError as er:
+                assert er.code == 403
+            rc_bad, msg_bad = run_cli_session(
+                flop_bin="flop", indexer_url=idx_url, network="testnet", keystore_path="./k.json",
+                password_env="FLOP_KEY_PASSWORD", miner_ss58="--evil-flag", endpoint="https://m1.gridnode-ops.net",
+                model="qwen/qwen3-14b", budget_flop=1.0, max_duration_sec=1200, prompt="hi", dry_run=True,
+            )
+            assert rc_bad == 2 and "rejected unsafe" in msg_bad
             # Non-streaming + automatic IDE model alias mapping (claude-3-7-sonnet -> qwen/qwen3-14b)
             req = urllib.request.Request(
                 f"{oa_url}/v1/chat/completions",
@@ -889,10 +1270,55 @@ def selftest() -> int:
         assert len(mcp_lines) == 3 and mcp_lines[0]["result"]["serverInfo"]["name"] == "flop-gridnode-mcp"
         assert len(mcp_lines[1]["result"]["tools"]) == 4
         assert "327000" in mcp_lines[2]["result"]["content"][0]["text"]
+        # 3. Verify Wave 2A: multi-indexer failover, Whale/Operator keystore-folder sweep, and Hermes/OpenClaw/LiteLLM broker-kit
+        st_fo, body_fo, used_fo = fetch_json_with_failover(
+            "http://127.0.0.1:1", "/api/plan", fallbacks=(idx_url,), timeout=2.0
+        )
+        assert st_fo == 200 and used_fo == idx_url and body_fo["trancheCount"] == 5
+
+        kit_txt = build_broker_kit_text(indexer_url=idx_url, port=4000, model="qwen/qwen3-14b", target="all")
+        assert "Hermes" in kit_txt and "OpenClaw" in kit_txt and "LiteLLM" in kit_txt and PINNED_BROKER_GATEWAY_IMAGE in kit_txt
+
+        import tempfile
+        with tempfile.TemporaryDirectory() as td_sw:
+            w1 = os.path.join(td_sw, "w1.json")
+            w2 = os.path.join(td_sw, "w2.json")
+            with open(w1, "w", encoding="utf-8") as fh:
+                json.dump({"address": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"}, fh)
+            with open(w2, "w", encoding="utf-8") as fh:
+                json.dump({"address": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"}, fh)
+            found_ks = discover_keystores(td_sw)
+            assert len(found_ks) == 2
+            seen_sweeps: list[dict[str, Any]] = []
+            sw_ns = argparse.Namespace(
+                indexer=idx_url,
+                network="testnet",
+                keystore_dir=td_sw,
+                password_env="FLOP_KEY_PASSWORD",
+                model="qwen/qwen3-14b",
+                goal="vouchers",
+                prompt="audit",
+                max_tokens=1024,
+                min_tranche=0.5,
+                max_flop=10.0,
+                concurrency=2,
+                exclude_operator="gridnode-ops",
+                exclude_domains="",
+                exclude_miners="",
+                force_fee=True,
+                dry_run=True,
+            )
+            rc_sw = cmd_sweep(
+                sw_ns,
+                runner=lambda **kw: (seen_sweeps.append(kw) or (0, f"SWEEP:{kw['endpoint']}:{kw['budget_flop']}")),
+                fallbacks=(idx_url,),
+            )
+            assert rc_sw == 0 and len(seen_sweeps) == 2
+            assert all(s["endpoint"] == "https://m1.flop.outcrop.vc" for s in seen_sweeps)
     finally:
         idx_srv.shutdown()
         idx_srv.server_close()
-    print("[+] flop_voucher_saver selftest ok (5x 14B G_n planner, anti-self-dealing guard, SSE OpenAI /v1 bridge, stdio MCP server)")
+    print("[+] flop_voucher_saver selftest ok (5x 14B G_n planner, whale sweep, Hermes/OpenClaw broker-kit, anti-self-dealing, SSE bridge, MCP)")
     return 0
 
 
@@ -906,8 +1332,8 @@ def main(argv: list[str] | None = None) -> int:
     p_doc.add_argument("--address", default="")
     p_doc.add_argument("--keystore", default="")
 
-    for name in ("farm-gn", "run-max", "farm"):
-        p = sub.add_parser(name, help="Run Qwen3-14B high-G_n session(s)")
+    for name in ("unlock-starter", "farm-gn", "run-max", "farm"):
+        p = sub.add_parser(name, help="Unlock Day-1 1.0F starter or run Qwen3-14B high-G_n session(s)")
         p.add_argument("--keystore", required=True)
         p.add_argument("--address", default="")
         p.add_argument("--password-env", default="FLOP_KEY_PASSWORD")
@@ -936,6 +1362,29 @@ def main(argv: list[str] | None = None) -> int:
     p_oa.add_argument("--exclude-operator", default="")
     p_oa.add_argument("--exclude-domains", default="")
     p_oa.add_argument("--exclude-miners", default="")
+    p_oa.add_argument("--api-key", default=os.environ.get("FLOP_LOCAL_OPENAI_API_KEY", ""))
+    p_oa.add_argument("--allow-no-auth", action="store_true", help="Allow unauthenticated localhost calls without Bearer key")
+
+    p_sw = sub.add_parser("sweep", help="Concurrent Whale & Operator keystore-folder sweeper (32k max-gn or vouchers)")
+    p_sw.add_argument("--keystore-dir", required=True)
+    p_sw.add_argument("--password-env", default="FLOP_KEY_PASSWORD")
+    p_sw.add_argument("--model", default=DEFAULT_MODEL)
+    p_sw.add_argument("--goal", choices=("max-gn", "vouchers", "gn"), default="max-gn")
+    p_sw.add_argument("--prompt", default="")
+    p_sw.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
+    p_sw.add_argument("--min-tranche", type=float, default=MIN_STARTER_TRANCHE_FLOP)
+    p_sw.add_argument("--max-flop", type=float, default=MAX_WHALE_SWEEP_FLOP)
+    p_sw.add_argument("--concurrency", type=int, default=4)
+    p_sw.add_argument("--exclude-operator", default="")
+    p_sw.add_argument("--exclude-domains", default="")
+    p_sw.add_argument("--exclude-miners", default="")
+    p_sw.add_argument("--force-fee", action="store_true")
+    p_sw.add_argument("--dry-run", action="store_true")
+
+    p_bk = sub.add_parser("broker-kit", help="Print turnkey Hermes / OpenClaw / LiteLLM / broker-gateway 0.1.770 configs")
+    p_bk.add_argument("--target", choices=("all", "hermes", "openclaw", "litellm", "broker-gateway"), default="all")
+    p_bk.add_argument("--port", type=int, default=4000)
+    p_bk.add_argument("--model", default=DEFAULT_MODEL)
 
     sub.add_parser("mcp", help="Run zero-dependency stdio MCP tool server")
     sub.add_parser("selftest", help="Run offline unit, SSE & MCP tests")
@@ -943,11 +1392,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "selftest":
         return selftest()
+    if args.cmd == "broker-kit":
+        return cmd_broker_kit(args)
+    if args.cmd == "sweep":
+        return cmd_sweep(args)
     if args.cmd == "mcp":
         return run_mcp_stdio(args.indexer)
     if args.cmd == "doctor":
         return cmd_doctor(args)
-    if args.cmd == "run-max":
+    if args.cmd in ("unlock-starter", "run-max"):
         return execute_gn_farm_sessions(args, single_shot=True)
     if args.cmd == "farm-gn":
         return execute_gn_farm_sessions(args, single_shot=False)
@@ -965,6 +1418,7 @@ def main(argv: list[str] | None = None) -> int:
         if not os.environ.get(args.password_env):
             print(f"[x] Set {args.password_env} in your environment before starting serve-openai", file=sys.stderr)
             return 1
+        local_api_key = "" if args.allow_no_auth else (args.api_key.strip() or f"flop-local-{secrets.token_urlsafe(24)}")
         cfg = {
             "indexer": args.indexer,
             "network": args.network,
@@ -974,15 +1428,20 @@ def main(argv: list[str] | None = None) -> int:
             "default_model": args.model,
             "session_budget": args.session_budget,
             "max_tokens": args.max_tokens,
+            "api_key": local_api_key,
+            "enforce_loopback_host": args.bind in ("127.0.0.1", "localhost", "::1"),
             "excl_domains": _parse_csv_set(os.environ.get("FLOP_EXCLUDE_DOMAINS", "")) | _parse_csv_set(args.exclude_domains),
             "excl_miners": _parse_csv_set(os.environ.get("FLOP_EXCLUDE_MINERS", "")) | _parse_csv_set(args.exclude_miners),
             "excl_operators": _parse_csv_set(os.environ.get("FLOP_EXCLUDE_OPERATORS", "")) | _parse_csv_set(args.exclude_operator),
         }
-        srv = ThreadingHTTPServer((args.bind, int(args.port)), make_openai_bridge_handler(cfg))
+        srv = BoundedOpenAIHTTPServer((args.bind, int(args.port)), make_openai_bridge_handler(cfg))
         print(
             f"[+] FLOP SSE OpenAI ComputeChannel proxy listening on http://{args.bind}:{args.port}/v1 "
-            f"(indexer={args.indexer}, model={args.model}, budget={args.session_budget} FLOP/session)"
+            f"(indexer={args.indexer}, model={args.model}, budget={args.session_budget} FLOP/session, "
+            f"auth={'Bearer required' if local_api_key else 'off'})"
         )
+        if local_api_key and not args.api_key.strip():
+            print("    Set FLOP_LOCAL_OPENAI_API_KEY in your environment to pin a persistent local Bearer token.")
         try:
             srv.serve_forever()
         except KeyboardInterrupt:

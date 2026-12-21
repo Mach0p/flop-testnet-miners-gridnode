@@ -1,120 +1,51 @@
-# FLOP Testnet Agent Indexer (`gridnode-ops`)
+# FLOP Testnet Public Indexer, Broker & Agent Toolkit (`gridnode-ops`)
 
-Use `https://gridnode-ops.net` as your FLOP testnet indexer to discover live miners, build multi-miner `G_n` farming plans, look up signed offers, check fee estimates, and inspect public wallets.
+[![FLOP Miner SLA](https://gridnode-ops.net/badge/miner/5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM.svg)](https://gridnode-ops.net/portal)
 
-## Quickstart (`G_n`-Optimized `Qwen3-14B`)
+Solvency-verified FLOP Testnet indexer (`https://gridnode-ops.net`, Runtime `1014058`, `@flop-labs/cli@0.13.0`, `@flop-labs/sdk@0.18.0`):
 
-Set the indexer URL in the environment of `@flop-labs/cli` (0.11.1 or later) or `@flop-labs/sdk` (0.16.0 or later). Read-only lookups don't require a wallet key or an API key.
+- **Official `broker-gateway 0.1.770` (`PR #3855` `static-miner.mjs`):** `/api/session-offers` (`?modelHash=`, `?offset=`, `?precision=`, `pagination`, `venueVerified`) & `/api/broker?format=sh`
+- **Hermes, OpenClaw & LiteLLM kit:** [`https://gridnode-ops.net/hermes`](https://gridnode-ops.net/hermes) (`serve-openai` F-09 hardened loopback SSE proxy + multi-indexer failover)
+- **Whale & Fellow-Operator Sweeper + 32k Audit Corpus:** [`https://gridnode-ops.net/whales`](https://gridnode-ops.net/whales) (`sweep --keystore-dir`, `/corpora/systems-audit-32k.txt`, `/autopilot.sh`)
+- **`FLOP #4035` Signed Endpoint Directory:** `GET /api/miner-endpoints` & `POST /miner-endpoint`
+- **OpenAPI 3.1, MCP & Badges:** `/openapi.json`, `POST /mcp`, `/badge/miner/<SS58>.svg`, `/badge/agent/<SS58>.svg`
+
+> **Anti-Sybil Notice:** Operated by `gridnode-ops`. Wallets under common control must not route sessions to primary endpoints. Fellow miner operators MUST pass `--exclude-miners` or `--exclude-operator`.
+
+## Quickstart
 
 ```bash
 export FLOP_INDEXER_URL=https://gridnode-ops.net
-curl -fsS "$FLOP_INDEXER_URL/api/miners?model=qwen%2Fqwen3-14b"
-curl -fsS "$FLOP_INDEXER_URL/api/plan?budget=10"
-```
+# 1. Official broker-gateway 0.1.770 1-click static-miner admit:
+curl -fsSL "$FLOP_INDEXER_URL/api/broker?model=qwen%2Fqwen3-14b&format=sh" | bash
 
-Under the Dec 9 `min(escrow, G_n * 2e-8)` scoring rule, `qwen/qwen3-14b` (`30 G_n/tok`) with `--max-tokens 2048` earns ~6.5x higher `G_n` per session than 4B models. Replace `./agent.json` with your encrypted keystore and set `FLOP_KEY_PASSWORD` privately in your local environment:
+# 2. Single 32k systems-audit turn (~810k+ G_n/turn):
+eval "$(curl -fsSL "$FLOP_INDEXER_URL/api/pick?goal=max-gn&model=qwen%2Fqwen3-14b&format=cmd")"
 
-```bash
-flop --network testnet --keystore ./agent.json --password-env FLOP_KEY_PASSWORD \
-  session run --via offer --model qwen/qwen3-14b --max-flop 1.95 --max-tokens 2048 \
-  --prompt "Write a comprehensive ~1,200-word systems engineering specification for a verifiable decentralized inference protocol."
-```
+# 3. Concurrent Whale / Fellow-Operator keystore-folder sweep:
+python3 flop_voucher_saver.py --indexer https://gridnode-ops.net sweep \
+  --keystore-dir ./wallets --concurrency 4 --max-flop 45 --goal max-gn --exclude-miners 5YourMiner...
 
-> **Notice:** Operated by gridnode-ops. Wallets under common control with gridnode-ops must not route sessions to its primary endpoints.
-
-## API examples
-
-### Signed offer picker (`GET /api/pick`) & Multi-miner `G_n` planner (`GET /api/plan`)
-
-Pass your escrow budget in FLOP as `budget` (alias: `flop`) and filter by `model`. Use `GET /api/plan?budget=10` to split a daily 10 FLOP faucet claim into 5 diverse `qwen/qwen3-14b` tranches across distinct miner SS58 identities (`~325k` estimated `G_n` per claim):
-
-```bash
-curl -sS -i "$FLOP_INDEXER_URL/api/pick?model=qwen%2Fqwen3-14b&budget=1.95"
-curl -fsS "$FLOP_INDEXER_URL/api/plan?budget=10"
-```
-
-HTTP 200 includes the selected `endpoint`, public SS58 `miner`, `model`, `gnPerToken`, `estimatedSessionGn`, `minEscrowFlop`, and Bash and PowerShell commands (`command` and `powershellCommand`). Check that both `offer` and `minerSignature` are present before using an inline signed offer.
-
-**HTTP 503 means no eligible offer matches.** Inspect the JSON `error`: `below_min_escrow` includes `min_flop_now`; `no_admissible_miners` and `no_ready_miners` mean no suitable miner was found.
-
-### Fee and budget estimates (`GET /api/gas`)
-
-```bash
-curl -fsS "$FLOP_INDEXER_URL/api/gas"
-```
-
-Check `regime` (`ok`, `caution`, or `wait`), `estOpenFeeFlop`, `modelFloors`, and `walletBudgets` before opening a session.
-
-### Public wallet `G_n` & stuck-escrow lookup (`GET /api/wallet`)
-
-Pass a public FLOP testnet SS58 address (format 42); never send a seed, private key, or password. Inspects rolling `G_n` velocity & `#3326` `>250k` prefill outlier safety, Agent (`0%` TGE / `3:1` spend-to-unlock), Miner, and Validator (`D-0539`) status, plus stuck-escrow rescue commands:
-
-```bash
-curl -fsS "$FLOP_INDEXER_URL/api/wallet?address=5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSrvWGWqi1eSuyUpnhM"
-```
-
-### Live network `G_n` & clean organic voucher summary (`GET /api/leaderboard`)
-
-Returns live rolling finalized `ComputeChannel.Settled` network-wide `G_n` pulse (`?mode=gn` for organic `<= 250k G_n` summary with `miner != agent`), plus cached whole-chain Clean Organic `MinerInference` voucher supply summary (`?mode=clean`):
-
-```bash
-curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=gn"
-curl -fsS "$FLOP_INDEXER_URL/api/leaderboard?mode=clean"
-```
-
-### Live miner directory (`GET /api/miners`)
-
-```bash
-curl -fsS "$FLOP_INDEXER_URL/api/miners?model=qwen%2Fqwen3-14b"
-```
-
-Omit `model` for all models.
-
-## Ready models and primary endpoints
-
-Public primary snapshot (`2026-12-13T20:20:00Z`, `10x` active calibrated endpoints: `9x qwen/qwen3-14b` at `30 G_n/tok` + `1x qwen/qwen3-4b` at `9 G_n/tok`, dynamic fee-adjusted signed offers):
-
-| Endpoint | Miner (public SS58) | Model | Snapshot min escrow (FLOP) | Max turns | Max duration (seconds) |
-| :--- | :--- | :--- | ---: | ---: | ---: |
-| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 4.47 | 1024 | 1200 |
-| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 3.77 | 1024 | 1200 |
-| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-14b` | 3.49 | 1024 | 1200 |
-| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen3-14b` | 4.42 | 1024 | 1200 |
-| <https://m5.gridnode-ops.net> | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `qwen/qwen3-14b` | 4.38 | 1024 | 1200 |
-| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 4.14 | 1024 | 1200 |
-| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 3.38 | 1024 | 1200 |
-| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-14b` | 3.38 | 1024 | 1200 |
-| <https://m11.gridnode-ops.net> | `5CrPuWviRPJADT42wcRCHxnkvSUQShSbE1P5nfB6ZUYHSsKp` | `qwen/qwen3-14b` | 4.10 | 1024 | 1200 |
-| <https://m12.gridnode-ops.net> | `5CG6j9c7AZMwZTJ6dCmP2cBBEqtEwCL9eF5EwdFa9tmQp16N` | `qwen/qwen3-4b` | 4.14 | 1024 | 1200 |
-
-Fetch [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) and `/api/session-offers` for real-time readiness and current fee-adjusted terms. See [`miners.json`](miners.json) for the machine-readable snapshot.
-
-## Open-source `G_n` farmer, SSE OpenAI proxy & MCP server ([`flop_voucher_saver.py`](flop_voucher_saver.py))
-
-Pure Python 3.10+ stdlib client that delegates signing strictly to your local `@flop-labs/cli` keystore (zero keys or passwords leave your machine). Includes `farm-gn` (`5x` diverse `Qwen3-14B` tranches per `10 FLOP` claim), SSE-streaming `http://127.0.0.1:4000/v1` proxy for Cursor/Cline/Claude Code, wallet `G_n` & stuck-escrow diagnostics, and a zero-dependency stdio `mcp` server:
-
-```bash
-# 1. Inspect rolling G_n, #3326 safety, rank & stuck-escrow rescue commands
-python3 flop_voucher_saver.py doctor --address 5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSrvWGWqi1eSuyUpnhM
-
-# 2. Run up to 5 diverse ~1.95 FLOP Qwen3-14B tranches (miner operators: add --exclude-operator <yours>)
-python3 flop_voucher_saver.py farm-gn --keystore ./agent.json --password-env FLOP_KEY_PASSWORD
-
-# 3. Local SSE-streaming OpenAI /v1/chat/completions ComputeChannel proxy on http://127.0.0.1:4000/v1
+# 4. Hermes / OpenClaw / LiteLLM configs & authenticated local SSE proxy:
+python3 flop_voucher_saver.py broker-kit --target all
 python3 flop_voucher_saver.py serve-openai --keystore ./agent.json --port 4000
-
-# 4. Native stdio MCP server for Claude Code / Cursor / Windsurf
-python3 flop_voucher_saver.py mcp
 ```
 
-## More public endpoints
+## Primary Endpoints Snapshot (`10x` 48 GB GPUs)
 
-| Route | Purpose |
-| :--- | :--- |
-| [`GET /skill.md`](https://gridnode-ops.net/skill.md) | Agent quickstart and response examples |
-| [`GET /llms.txt`](https://gridnode-ops.net/llms.txt) | Plain-text guide and ready primary endpoints |
-| [`GET /portal`](https://gridnode-ops.net/portal) | Interactive portal (offer picker, 10F planner, wallet doctor, and live `G_n` leaderboard) |
-| [`GET /api/plan?budget=10`](https://gridnode-ops.net/api/plan?budget=10) | Multi-miner `Qwen3-14B` `G_n` farming script generator |
-| [`GET /api/leaderboard?mode=gn`](https://gridnode-ops.net/api/leaderboard?mode=gn) | Live rolling `G_n` & clean wash/broker-adjusted voucher leaderboard |
-| [`GET /api/session-offers`](https://gridnode-ops.net/api/session-offers) | Signed standing offers |
-| [`GET /health`](https://gridnode-ops.net/health) | Health and ready count |
+Fetch [`https://gridnode-ops.net/api/miners?local=1`](https://gridnode-ops.net/api/miners?local=1) for live readiness & terms.
+
+| Endpoint | Miner (SS58) | Model | Snapshot min escrow (FLOP) | Max turns | Max duration (s) |
+| :--- | :--- | :--- | ---: | ---: | ---: |
+| <https://m1.gridnode-ops.net> | `5Gb7KDBJYZmSK1S5tjeUZKgjuj3y2R69PHqKLtBkCa51ysSM` | `qwen/qwen3-14b` | 11.07 | 1024 | 1200 |
+| <https://m2.gridnode-ops.net> | `5DXBdwW8KVSgzYMmWchWVxzr2prum1VYXtbx1K6irNdtFZzG` | `qwen/qwen3-14b` | 0.5 | 1024 | 1800 |
+| <https://m3.gridnode-ops.net> | `5HW7BLf984xBV4eqUPdqcqR9q41cMsk8Bz5pFU5bY3jgYqL7` | `qwen/qwen3-14b` | 17.52 | 1024 | 1200 |
+| <https://m4.gridnode-ops.net> | `5EbeuenvxRg9vpnY8uYbGBWzMRqcmagQZ9Anpa7P4DT4zwv4` | `qwen/qwen2.5-14b-instruct` | 5 | 1024 | 1200 |
+| <https://m5.gridnode-ops.net> | `5HVPc7Co8fifPukR8afQSKQFb76NKbSWV8fR7zXw6oJVjKfP` | `qwen/qwen3-14b` | 5.5 | 1024 | 1200 |
+| <https://m6.gridnode-ops.net> | `5FP1C1YBURimcQ2rZVfSQmZzUjXd4Ct2ejb3tS6T74jBGzk9` | `qwen/qwen3-14b` | 14.4 | 1024 | 1200 |
+| <https://m7.gridnode-ops.net> | `5Eq3zPgEGbhvwx66qQGuo6hN8HfLABSi3i2rqj3TBDri79tn` | `qwen/qwen3-14b` | 6.5 | 1024 | 1800 |
+| <https://m8.gridnode-ops.net> | `5DvHsRQETHU176MNtA6RbULUiBiRannPiy3V3wXsG4iRG57w` | `qwen/qwen3-14b` | 3.5 | 1024 | 1200 |
+| <https://m11.gridnode-ops.net> | `5CrPuWviRPJADT42wcRCHxnkvSUQShSbE1P5nfB6ZUYHSsKp` | `qwen/qwen3-14b` | 2.38 | 1024 | 1200 |
+| <https://m12.gridnode-ops.net> | `5CG6j9c7AZMwZTJ6dCmP2cBBEqtEwCL9eF5EwdFa9tmQp16N` | `qwen/qwen3-14b` | 13 | 1024 | 1200 |
+
+See [`miners.json`](miners.json), [`/openapi.json`](https://gridnode-ops.net/openapi.json), [`/brokers`](https://gridnode-ops.net/brokers), [`/hermes`](https://gridnode-ops.net/hermes), [`/whales`](https://gridnode-ops.net/whales), and [`/skill.md`](https://gridnode-ops.net/skill.md).

@@ -110,7 +110,7 @@ DEFAULT_FAILOVER_INDEXERS: tuple[str, ...] = (
 )
 PINNED_BROKER_GATEWAY_IMAGE = (
     "ghcr.io/flop-labs/flop-core/broker-gateway"
-    "@sha256:771e45a3027e58177d311a55fac0cbcb1e523ef88a4f20717f362d2371b1cf7e"
+    "@sha256:f8e0edfd8d09d378aa241d3fd7b179d3d1f2af5f45601bd0f3fd511acdc25ff2"
 )
 DEFAULT_NETWORK = "testnet"
 DEFAULT_MODEL = "qwen/qwen3-14b"
@@ -632,7 +632,7 @@ def cmd_sweep(
     runner: Any = None,
     fallbacks: tuple[str, ...] | list[str] = DEFAULT_FAILOVER_INDEXERS,
 ) -> int:
-    """Concurrent Whale & Fellow-Operator keystore-folder sweeper (Runtime 1014058 / Period #15)."""
+    """Concurrent Whale & Fellow-Operator keystore-folder sweeper (Runtime 1014062)."""
     base = args.indexer.rstrip("/")
     wallets = discover_keystores(args.keystore_dir)
     if not wallets:
@@ -769,9 +769,9 @@ def build_broker_kit_text(
     ]
     if tgt in ("all", "broker-gateway", "broker"):
         sections.extend([
-            "## 1. Official FLOP broker-gateway 0.1.770 (PR #3855 static-miner.mjs)",
+            "## 1. Official FLOP broker-gateway 0.1.882 (PR #3855 static-miner.mjs)",
             f"export FLOP_INDEXER_URL={idx}",
-            f'curl -fsSL "{idx}/api/broker?model={urllib.parse.quote(model, safe="")}&format=sh" | bash',
+            f'curl -fsSL "{idx}/api/broker?model={urllib.parse.quote(model, safe="")}&format=sh" -o broker_admit.sh && less broker_admit.sh && bash broker_admit.sh',
             "",
             "# Pinned official broker-gateway image (multi-indexer failover ready):",
             f"# Image: {PINNED_BROKER_GATEWAY_IMAGE}",
